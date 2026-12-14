@@ -1,5 +1,5 @@
 // オークションのルール(作成者のブラウザで実行される)
-import type { GameState, Item } from './types';
+import type { ErrorInfo, GameState, Item } from './types';
 
 export function createGame(gameName: string, initialMoney: number, code: string, items: Item[]): GameState {
   return {
@@ -24,7 +24,7 @@ function touch(s: GameState): GameState {
   return s;
 }
 
-export function addPlayer(s: GameState, id: string, name: string): { ok: true } | { ok: false; message: string } {
+export function addPlayer(s: GameState, id: string, name: string): { ok: true } | ({ ok: false } & ErrorInfo) {
   const existing = s.players.find((p) => p.id === id);
   if (existing) {
     existing.connected = true;
@@ -33,7 +33,7 @@ export function addPlayer(s: GameState, id: string, name: string): { ok: true } 
     return { ok: true };
   }
   if (s.players.some((p) => p.name === name)) {
-    return { ok: false, message: 'その名前はすでに使われています。別の名前にしてください。' };
+    return { ok: false, key: 'err.nameTaken' };
   }
   s.players.push({ id, name, money: s.initialMoney, connected: true });
   touch(s);
@@ -62,18 +62,18 @@ function resetItem(s: GameState): void {
   s.passed = [];
 }
 
-export function placeBid(s: GameState, playerId: string, amount: number): { ok: true } | { ok: false; message: string } {
-  if (s.phase !== 'bidding') return { ok: false, message: '今は入札できません。' };
+export function placeBid(s: GameState, playerId: string, amount: number): { ok: true } | ({ ok: false } & ErrorInfo) {
+  if (s.phase !== 'bidding') return { ok: false, key: 'err.notBidding' };
   const p = s.players.find((x) => x.id === playerId);
-  if (!p) return { ok: false, message: '参加者が見つかりません。' };
-  if (!Number.isInteger(amount) || amount <= 0) return { ok: false, message: '金額を正しく入力してください。' };
-  if (s.leaderId === playerId) return { ok: false, message: 'あなたが現在の最高入札者です。' };
+  if (!p) return { ok: false, key: 'err.noPlayer' };
+  if (!Number.isInteger(amount) || amount <= 0) return { ok: false, key: 'err.invalid' };
+  if (s.leaderId === playerId) return { ok: false, key: 'err.youLead' };
   if (s.leaderId === null) {
-    if (amount < s.currentPrice) return { ok: false, message: `最低価格 ${s.currentPrice.toLocaleString()} 以上で入札してください。` };
+    if (amount < s.currentPrice) return { ok: false, key: 'err.belowMin', params: { price: s.currentPrice } };
   } else if (amount <= s.currentPrice) {
-    return { ok: false, message: `現在価格 ${s.currentPrice.toLocaleString()} より高い金額を入力してください。` };
+    return { ok: false, key: 'err.notHigher', params: { price: s.currentPrice } };
   }
-  if (amount > p.money) return { ok: false, message: `所持金(${p.money.toLocaleString()})が足りません。` };
+  if (amount > p.money) return { ok: false, key: 'err.noMoney', params: { money: p.money } };
 
   s.currentPrice = amount;
   s.leaderId = p.id;

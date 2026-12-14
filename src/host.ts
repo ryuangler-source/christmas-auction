@@ -4,8 +4,9 @@ import * as engine from './engine';
 import { GameView } from './gameView';
 import { HostRoom } from './net';
 import { resultsHtml } from './results';
-import type { ClientMessage, GameState, Item } from './types';
-import { toast, type Cleanup } from './ui';
+import type { ClientMessage, ErrorInfo, GameState, Item } from './types';
+import { t, tErr } from './i18n';
+import { toast, type Page } from './ui';
 import { $, CODE_LENGTH, esc, normalizeCode, parseAmount, randomCode, yen } from './util';
 
 const STORAGE_KEY = 'xmas-auction-host';
@@ -28,7 +29,7 @@ function loadDraft(): Draft {
   return { gameName: '', money: '100,000', code: randomCode(), items: [{ name: '', price: '' }] };
 }
 
-export function mountHost(app: HTMLElement): Cleanup {
+export function mountHost(app: HTMLElement, hostName?: string): Page {
   let state: GameState | null = null;
   try {
     state = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
@@ -37,7 +38,7 @@ export function mountHost(app: HTMLElement): Cleanup {
   }
   let room: HostRoom | null = null;
   let roomStatus: 'connecting' | 'open' | 'error' = 'connecting';
-  let roomError = '';
+  let roomError: ErrorInfo | null = null;
   const connPlayer = new Map<DataConnection, string>();
   let gameView: GameView | null = null;
 
@@ -68,11 +69,11 @@ export function mountHost(app: HTMLElement): Cleanup {
         roomStatus = 'open';
         render();
       },
-      onError: (message) => {
+      onError: (error) => {
         roomStatus = 'error';
-        roomError = message;
+        roomError = error;
         render();
-        toast(message, 'error');
+        toast(tErr(error), 'error');
       },
       onClose: (conn) => {
         const pid = connPlayer.get(conn);
@@ -94,16 +95,16 @@ export function mountHost(app: HTMLElement): Cleanup {
       const name = String(msg.name ?? '').trim().slice(0, 20);
       const known = state.players.some((p) => p.id === msg.playerId);
       if (!known && state.phase !== 'lobby') {
-        room.send(conn, { t: 'rejected', message: 'ゲームはすでに始まっています。' });
+        room.send(conn, { t: 'rejected', key: 'err.started' });
         return;
       }
       if (!name) {
-        room.send(conn, { t: 'rejected', message: '名前を入力してください。' });
+        room.send(conn, { t: 'rejected', key: 'err.noName' });
         return;
       }
       const r = engine.addPlayer(state, String(msg.playerId), name);
       if (!r.ok) {
-        room.send(conn, { t: 'rejected', message: r.message });
+        room.send(conn, { t: 'rejected', key: r.key, params: r.params });
         return;
       }
       connPlayer.set(conn, String(msg.playerId));
@@ -114,7 +115,7 @@ export function mountHost(app: HTMLElement): Cleanup {
     if (!pid) return;
     if (msg.t === 'bid') {
       const r = engine.placeBid(state, pid, Math.floor(Number(msg.amount)));
-      if (!r.ok) room.send(conn, { t: 'error', message: r.message });
+      if (!r.ok) room.send(conn, { t: 'error', key: r.key, params: r.params });
       else changed();
     } else if (msg.t === 'pass') {
       engine.pass(state, pid);
@@ -131,9 +132,9 @@ export function mountHost(app: HTMLElement): Cleanup {
   }
 
   function statusHtml(): string {
-    if (roomStatus === 'open') return '<span class="status on">参加受付中</span>';
-    if (roomStatus === 'error') return `<span class="status err">${esc(roomError)}</span>`;
-    return '<span class="status">接続中…</span>';
+    if (roomStatus === 'open') return `<span class="status on">${t('host.status.open')}</span>`;
+    if (roomStatus === 'error') return `<span class="status err">${roomError ? esc(tErr(roomError)) : ''}</span>`;
+    return `<span class="status">${t('host.status.connecting')}</span>`;
   }
 
   function renderSetup(): void {
@@ -143,21 +144,21 @@ export function mountHost(app: HTMLElement): Cleanup {
       <form id="setup">
         <section class="host-top">
           <div class="fields">
-            <label class="field"><span>Game Name</span><input name="gameName" placeholder="例:クリスマス会 2026" maxlength="40" required /></label>
-            <label class="field"><span>Game Assets</span><input name="money" inputmode="numeric" placeholder="各プレイヤーの所持金" required /></label>
+            <label class="field"><span>Game Name</span><input name="gameName" placeholder="${t('host.namePh')}" maxlength="40" required /></label>
+            <label class="field"><span>Game Assets</span><input name="money" inputmode="numeric" placeholder="${t('host.moneyPh')}" required /></label>
             <div class="field"><span>Game Code</span>
               <div class="code-wrap">
-                <input name="code" maxlength="${CODE_LENGTH}" placeholder="6文字" autocomplete="off" required />
-                <button type="button" class="mini-btn" id="regen">自動作成</button>
+                <input name="code" maxlength="${CODE_LENGTH}" placeholder="${t('host.codePh')}" autocomplete="off" required />
+                <button type="button" class="mini-btn" id="regen">${t('host.regen')}</button>
               </div>
             </div>
           </div>
-          <button class="start-btn" type="submit">OPEN<small>参加受付を開始</small></button>
+          <button class="start-btn" type="submit">OPEN<small>${t('host.open')}</small></button>
         </section>
         <section class="goods-box">
           <div class="goods-head"><div>Goods</div><div>Price</div><span></span></div>
           <div id="rows"></div>
-          <div class="add-row"><button type="button" class="plus-btn" id="addRow" aria-label="商品を追加">+</button></div>
+          <div class="add-row"><button type="button" class="plus-btn" id="addRow" aria-label="${t('host.addItem')}">+</button></div>
         </section>
       </form>`;
     const form = $('#setup', app) as HTMLFormElement;
@@ -170,7 +171,7 @@ export function mountHost(app: HTMLElement): Cleanup {
     const addRow = (name = '', price = '') => {
       const row = document.createElement('div');
       row.className = 'goods-row';
-      row.innerHTML = `<input data-name placeholder="商品名" maxlength="40" /><input data-price inputmode="numeric" placeholder="最低価格" /><button type="button" class="row-del" aria-label="削除">×</button>`;
+      row.innerHTML = `<input data-name placeholder="${t('host.itemPh')}" maxlength="40" /><input data-price inputmode="numeric" placeholder="${t('host.pricePh')}" /><button type="button" class="row-del" aria-label="${t('host.delete')}">×</button>`;
       ($('[data-name]', row) as HTMLInputElement).value = name;
       ($('[data-price]', row) as HTMLInputElement).value = price;
       $('.row-del', row).addEventListener('click', () => {
@@ -220,13 +221,14 @@ export function mountHost(app: HTMLElement): Cleanup {
       const items: Item[] = d.items
         .filter((i) => i.name.trim())
         .map((i) => ({ name: i.name.trim(), minPrice: parseAmount(i.price) }));
-      if (!d.gameName.trim()) return toast('Game Name を入力してください', 'error');
-      if (money <= 0) return toast('Game Assets(所持金)を入力してください', 'error');
-      if (code.length !== CODE_LENGTH) return toast(`Game Code は${CODE_LENGTH}文字の英数字にしてください`, 'error');
-      if (items.length === 0) return toast('商品を1つ以上登録してください', 'error');
+      if (!d.gameName.trim()) return toast(t('host.err.name'), 'error');
+      if (money <= 0) return toast(t('host.err.money'), 'error');
+      if (code.length !== CODE_LENGTH) return toast(t('host.err.code', { n: CODE_LENGTH }), 'error');
+      if (items.length === 0) return toast(t('host.err.items'), 'error');
       const tooHigh = items.find((i) => i.minPrice > money);
-      if (tooHigh) return toast(`「${tooHigh.name}」の最低価格が所持金を超えています`, 'error');
+      if (tooHigh) return toast(t('host.err.tooHigh', { item: tooHigh.name }), 'error');
       state = engine.createGame(d.gameName.trim(), money, code, items);
+      if (hostName) state.hostName = hostName;
       save();
       openRoom();
       render();
@@ -246,7 +248,7 @@ export function mountHost(app: HTMLElement): Cleanup {
           <div class="field"><span>Game Code</span><b style="letter-spacing:.2em">${s.code}</b></div>
           <div>${statusHtml()}</div>
         </div>
-        <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>START<small>${s.players.length}人が参加中</small></button>
+        <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>START<small>${t('host.joined', { n: s.players.length })}</small></button>
       </section>
       <section class="goods-box">
         <div class="goods-head"><div>Goods</div><div>Price</div><span></span></div>
@@ -254,20 +256,20 @@ export function mountHost(app: HTMLElement): Cleanup {
       </section>
       <section class="lobby">
         <div class="card center">
-          <div>参加者はこのコードを入力してください</div>
+          <div>${t('host.tellCode')}</div>
           <div class="big-code">${s.code}</div>
-          <div class="muted" style="word-break:break-all">参加ページ：<a href="${esc(joinUrl)}" target="_blank" rel="noopener">${esc(joinUrl)}</a></div>
+          <div class="muted" style="word-break:break-all">${t('host.joinPage')}<a href="${esc(joinUrl)}" target="_blank" rel="noopener">${esc(joinUrl)}</a></div>
         </div>
         <div class="card">
-          <b>参加者(${s.players.length}人)</b>
+          <b>${t('host.players', { n: s.players.length })}</b>
           ${
             s.players.length
               ? `<ul class="player-list">${s.players.map((p) => `<li class="${p.connected ? '' : 'off'}">${esc(p.name)}</li>`).join('')}</ul>`
-              : '<p class="muted">まだ誰も参加していません。参加者がコードを入力するとここに表示されます。</p>'
+              : `<p class="muted">${t('host.noPlayers')}</p>`
           }
         </div>
       </section>
-      <p class="center"><button class="btn secondary" id="reset">ゲームを作り直す</button></p>`;
+      <p class="center"><button class="btn secondary" id="reset">${t('host.recreate')}</button></p>`;
     $('#start', app).addEventListener('click', () => {
       if (!state) return;
       engine.startGame(state);
@@ -295,22 +297,22 @@ export function mountHost(app: HTMLElement): Cleanup {
       <div class="host-controls">
         ${
           s.phase === 'bidding'
-            ? `<button class="btn danger" id="sell">${s.leaderId ? 'ここで落札にする' : '流札にする'}</button>`
-            : `<button class="btn" id="next">${isLast ? '結果を表示' : '次の商品へ'}</button>`
+            ? `<button class="btn danger" id="sell">${s.leaderId ? t('host.sellNow') : t('host.noSale')}</button>`
+            : `<button class="btn" id="next">${isLast ? t('host.showResults') : t('host.next')}</button>`
         }
       </div>
-      <p class="center muted">${statusHtml()}　No を選んだ人：${passedCount} / ${othersCount}人(全員が No で自動的に落札)</p>
+      <p class="center muted">${statusHtml()}　${t('host.passCount', { a: passedCount, b: othersCount })}</p>
       <div class="card game" style="margin-top:12px">
-        <b>参加者</b>
+        <b>${t('host.playersTitle')}</b>
         <table class="board">
-          <thead><tr><th>名前</th><th>状態</th><th class="num">所持金</th></tr></thead>
+          <thead><tr><th>${t('host.col.name')}</th><th>${t('host.col.state')}</th><th class="num">${t('host.col.money')}</th></tr></thead>
           <tbody>
             ${s.players
               .map((p) => {
                 const tag = !p.connected
-                  ? '<span class="tag off">離脱</span>'
+                  ? `<span class="tag off">${t('host.tag.off')}</span>`
                   : p.id === s.leaderId
-                    ? '<span class="tag lead">最高入札</span>'
+                    ? `<span class="tag lead">${t('host.tag.lead')}</span>`
                     : s.passed.includes(p.id)
                       ? '<span class="tag">No</span>'
                       : '';
@@ -320,7 +322,7 @@ export function mountHost(app: HTMLElement): Cleanup {
           </tbody>
         </table>
       </div>
-      <p class="center"><button class="btn secondary" id="reset">ゲームを終了して作り直す</button></p>`;
+      <p class="center"><button class="btn secondary" id="reset">${t('host.endAndRecreate')}</button></p>`;
     document.getElementById('sell')?.addEventListener('click', () => {
       if (!state) return;
       engine.sell(state);
@@ -337,7 +339,7 @@ export function mountHost(app: HTMLElement): Cleanup {
   function renderFinished(): void {
     if (!state) return;
     gameView = null;
-    app.innerHTML = `${resultsHtml(state, null)}<p class="center"><button class="btn" id="reset">新しいゲームを作る</button></p>`;
+    app.innerHTML = `${resultsHtml(state, null)}<p class="center"><button class="btn" id="reset">${t('host.newGame')}</button></p>`;
     $('#reset', app).addEventListener('click', resetGame);
   }
 
@@ -345,7 +347,7 @@ export function mountHost(app: HTMLElement): Cleanup {
     const btn = document.getElementById('reset') as HTMLButtonElement | null;
     if (btn && btn.dataset.confirm !== '1' && state?.phase !== 'finished') {
       btn.dataset.confirm = '1';
-      btn.textContent = 'もう一度押すと現在のゲームを終了します';
+      btn.textContent = t('host.confirmReset');
       return;
     }
     room?.destroy();
@@ -363,7 +365,11 @@ export function mountHost(app: HTMLElement): Cleanup {
   }
   render();
 
-  return () => {
-    room?.destroy();
+  return {
+    cleanup: () => room?.destroy(),
+    rerender: () => {
+      gameView = null;
+      render();
+    },
   };
 }

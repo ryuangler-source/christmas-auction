@@ -14,6 +14,10 @@
   </head>
   <body>
     <header class="site-header">
+      <div class="account">
+        <button class="account-btn" id="accountBtn" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="account-pop" id="accountPop" hidden></div>
+      </div>
       <a class="brand" href="#/">Christmas Auction</a>
       <button class="menu-btn" id="menuBtn" aria-label="メニュー" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -24,8 +28,14 @@
       <div class="drawer-top">
         <button class="drawer-close" id="menuClose" aria-label="メニューを閉じる"></button>
       </div>
-      <a href="#/host">create game</a>
-      <a href="#/">Play game</a>
+      <a href="#/host" data-i18n="nav.create">create game</a>
+      <a href="#/" data-i18n="nav.play">Play game</a>
+      <a href="#/login" id="drawerLogin" data-i18n="nav.login">Log in</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="ja">日本語</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="en">English</button>
+      </div>
     </nav>
     <main id="app"></main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

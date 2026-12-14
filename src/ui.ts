@@ -11,3 +11,9 @@ export function toast(message: string, kind: 'info' | 'error' = 'info'): void {
 
 /** ページ切り替え時の後片付け関数 */
 export type Cleanup = () => void;
+
+/** ページの後片付けと、言語切り替え時の再描画 */
+export interface Page {
+  cleanup: Cleanup;
+  rerender: () => void;
+}

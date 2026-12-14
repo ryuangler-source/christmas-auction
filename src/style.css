@@ -91,6 +91,198 @@ button:disabled {
   background: var(--red);
 }
 
+/* 左上のアカウントアイコン */
+.account {
+  position: absolute;
+  left: 36px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+}
+
+.account-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.account-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-btn .initial {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.account-btn.signed-in {
+  background: var(--brown);
+}
+
+.account-pop {
+  position: absolute;
+  left: 0;
+  top: 64px;
+  min-width: 240px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.account-pop .who {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(74, 58, 51, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.account-pop .who span {
+  font-size: 14px;
+  color: #6b5a52;
+  word-break: break-all;
+}
+
+.account-pop a,
+.account-pop button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 18px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 16px;
+}
+
+.account-pop a:hover,
+.account-pop button:hover {
+  background: var(--cream);
+}
+
+/* ログイン画面 */
+.login {
+  max-width: 420px;
+  margin: 24px auto 0;
+  text-align: center;
+}
+
+.login h1 {
+  font-family: var(--script);
+  font-weight: 400;
+  font-size: 64px;
+  color: var(--green);
+  margin: 0 0 4px;
+}
+
+.google-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #c9c2bc;
+  border-radius: 22px;
+  padding: 14px 20px;
+  font-size: 18px;
+  margin-top: 12px;
+}
+
+.google-btn:hover {
+  background: #faf7f3;
+}
+
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #6b5a52;
+  font-size: 15px;
+  margin: 22px 0 14px;
+}
+
+.login-or::before,
+.login-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(74, 58, 51, 0.35);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-form input {
+  border: 0;
+  border-radius: 22px;
+  background: #5c230c;
+  color: #fff;
+  padding: 14px 22px;
+  font-size: 18px;
+}
+
+.login-form input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.login-form input:focus {
+  outline: 3px solid var(--beige);
+}
+
+.login-submit {
+  border-radius: 22px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  color: var(--cocoa);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin-top: 18px;
+  font-size: 15px;
+}
+
+/* 言語切り替え */
+.lang-switch {
+  margin-top: auto;
+  margin-bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.lang-switch button {
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 20px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.lang-switch button.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
 /* 右からスライドするメニュー */
 .drawer {
   position: fixed;
@@ -237,6 +429,7 @@ main {
   padding: 12px 24px;
   border-radius: 12px;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition: 0.25s;
   max-width: calc(100% - 32px);
@@ -245,6 +438,7 @@ main {
 
 .toast.show {
   opacity: 1;
+  visibility: visible;
   transform: translate(-50%, 0);
 }
 
@@ -870,6 +1064,19 @@ main {
   }
   .toast {
     top: 86px;
+  }
+  .account {
+    left: 14px;
+  }
+  .account-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .account-pop {
+    top: 50px;
+  }
+  .brand {
+    font-size: 32px;
   }
   .drawer-top {
     height: 76px;

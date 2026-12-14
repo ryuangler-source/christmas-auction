@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "firebase": "^13.5.0",
     "peerjs": "^1.5.5"
   },
   "devDependencies": {

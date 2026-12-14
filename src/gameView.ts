@@ -1,5 +1,6 @@
 // ゲーム画面(参加者と作成者で共通)
 import type { GameState } from './types';
+import { t } from './i18n';
 import { $, esc, parseAmount, suggestNext, yen } from './util';
 
 export interface GameViewOptions {
@@ -35,7 +36,7 @@ export class GameView {
           opts.meId
             ? `<div class="label" data-add-label>Add??</div>
                <form class="add-row-game" data-bid-form>
-                 <input class="pill" data-amount inputmode="numeric" autocomplete="off" aria-label="入札金額" />
+                 <input class="pill" data-amount inputmode="numeric" autocomplete="off" aria-label="${t('game.amountAria')}" />
                  <button class="pill go" type="submit" data-bid>Add</button>
                  <button class="pill no" type="button" data-pass>No</button>
                </form>`
@@ -87,12 +88,12 @@ export class GameView {
     if (this.lastKey.split(':')[0] !== String(s.currentIndex)) this.amountEdited = false;
     this.lastKey = key;
 
-    $('[data-now-sub]', this.el).textContent = s.leaderId ? '現在の最高額' : '最低価格';
+    $('[data-now-sub]', this.el).textContent = s.leaderId ? t('game.highest') : t('game.minimum');
     const leader = $('[data-leader]', this.el);
     if (s.leaderId) {
-      leader.innerHTML = s.leaderId === this.opts.meId ? '👑 あなたが最高入札者です' : `最高入札：<b>${esc(s.leaderName ?? '')}</b> さん`;
+      leader.innerHTML = s.leaderId === this.opts.meId ? t('game.youLead') : t('game.leader', { name: esc(s.leaderName ?? '') });
     } else {
-      leader.textContent = 'まだ入札はありません';
+      leader.textContent = t('game.noBids');
     }
 
     // 落札・流札の表示
@@ -101,8 +102,8 @@ export class GameView {
     if (s.phase === 'sold' && result) {
       const mine = result.winnerId && result.winnerId === this.opts.meId;
       banner.innerHTML = result.winnerId
-        ? `<div class="sold-banner"><div class="big">Sold!</div><div class="who">${mine ? 'あなたが落札しました！' : `${esc(result.winnerName ?? '')} さんが落札`}</div><div>${yen(result.price)}</div></div>`
-        : `<div class="sold-banner unsold"><div class="big">No Bid</div><div class="who">入札がなかったため流札です</div></div>`;
+        ? `<div class="sold-banner"><div class="big">Sold!</div><div class="who">${mine ? t('game.youWon') : t('game.wonBy', { name: esc(result.winnerName ?? '') })}</div><div>${yen(result.price)}</div></div>`
+        : `<div class="sold-banner unsold"><div class="big">No Bid</div><div class="who">${t('game.unsold')}</div></div>`;
     } else {
       banner.innerHTML = '';
     }
@@ -136,7 +137,7 @@ export class GameView {
     const wallet = $('[data-wallet]', this.el);
     if (me) {
       const won = s.results.filter((r) => r.winnerId === me.id);
-      wallet.innerHTML = `所持金 <b>${yen(me.money)}</b>${won.length ? `　/　落札した商品：${won.map((r) => esc(r.itemName)).join('、')}` : ''}`;
+      wallet.innerHTML = `${t('game.wallet')} <b>${yen(me.money)}</b>${won.length ? `　/　${t('game.wonItems', { items: won.map((r) => esc(r.itemName)).join(t('game.sep')) })}` : ''}`;
     } else {
       wallet.textContent = '';
     }

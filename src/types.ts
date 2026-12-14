@@ -1,3 +1,5 @@
+import type { MsgKey } from './i18n';
+
 // ゲーム全体で共有するデータ型
 
 export interface Item {
@@ -40,6 +42,14 @@ export interface GameState {
   results: SaleResult[];
   /** 状態が変わるたびに増える番号 */
   rev: number;
+  /** 作成者の表示名(ログインしている場合) */
+  hostName?: string;
+}
+
+/** エラー内容(各自の言語で表示できるようキーで送る。金額は数値のまま) */
+export interface ErrorInfo {
+  key: MsgKey;
+  params?: Record<string, number | string>;
 }
 
 /** 参加者 → 作成者 */
@@ -51,5 +61,5 @@ export type ClientMessage =
 /** 作成者 → 参加者 */
 export type HostMessage =
   | { t: 'state'; state: GameState; you: string }
-  | { t: 'error'; message: string }
-  | { t: 'rejected'; message: string };
+  | ({ t: 'error' } & ErrorInfo)
+  | ({ t: 'rejected' } & ErrorInfo);

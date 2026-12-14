@@ -3,7 +3,8 @@ import { GameView } from './gameView';
 import { ClientConnection } from './net';
 import { resultsHtml } from './results';
 import type { GameState, HostMessage } from './types';
-import { toast, type Cleanup } from './ui';
+import { t, tErr } from './i18n';
+import { toast, type Page } from './ui';
 import { $, CODE_LENGTH, esc, normalizeCode, randomId, yen } from './util';
 
 const SESSION_KEY = 'xmas-auction-player';
@@ -23,7 +24,7 @@ function loadSession(): Session | null {
   }
 }
 
-export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
+export function mountJoin(app: HTMLElement, presetCode: string): Page {
   let session = loadSession();
   let client: ClientConnection | null = null;
   let state: GameState | null = null;
@@ -56,22 +57,18 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
         const el = document.getElementById('connStage');
         if (!el) return;
         el.textContent =
-          stage === 'server'
-            ? '通信サーバーに接続しています…'
-            : stage === 'host'
-              ? '作成者のブラウザに接続しています…'
-              : '時間がかかっています。作成者のページが開いたままか、通信環境を確認してください。自動で再試行しています…';
+          stage === 'server' ? t('join.stage.server') : stage === 'host' ? t('join.stage.host') : t('join.stage.slow');
       },
       onDisconnected: () => {
         online = false;
-        toast('接続が切れました。再接続しています…', 'error');
+        toast(t('join.lost'), 'error');
         render();
       },
       onNotFound: () => {
         client?.destroy();
         client = null;
         if (state) return;
-        toast('ゲームが見つかりません。コードを確認してください。', 'error');
+        toast(t('join.notFound'), 'error');
         localStorage.removeItem(SESSION_KEY);
         session = null;
         renderCodeEntry(s.code, s.name);
@@ -81,12 +78,12 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
           const first = !state;
           state = msg.state;
           localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-          if (first) toast(`「${state.gameName}」に参加しました`);
+          if (first) toast(t('join.joined', { game: state.gameName }));
           render();
         } else if (msg.t === 'error') {
-          toast(msg.message, 'error');
+          toast(tErr(msg), 'error');
         } else if (msg.t === 'rejected') {
-          toast(msg.message, 'error');
+          toast(tErr(msg), 'error');
           client?.destroy();
           client = null;
           state = null;
@@ -113,13 +110,13 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
       <form class="join" id="joinForm" autocomplete="off">
         <h1>Game-Code</h1>
         <div class="code-boxes">
-          ${Array.from({ length: CODE_LENGTH }, (_, i) => `<input maxlength="1" data-i="${i}" aria-label="コード${i + 1}文字目" autocapitalize="characters" />`).join('')}
+          ${Array.from({ length: CODE_LENGTH }, (_, i) => `<input maxlength="1" data-i="${i}" aria-label="${t('join.codeAria', { n: i + 1 })}" autocapitalize="characters" />`).join('')}
         </div>
         <div class="name-row">
-          <input id="name" placeholder="あなたの名前(ニックネーム)" maxlength="20" />
-          <button class="btn" type="submit">参加する</button>
+          <input id="name" placeholder="${t('join.namePh')}" maxlength="20" />
+          <button class="btn" type="submit">${t('join.submit')}</button>
         </div>
-        <p class="muted">作成者から伝えられた6文字のコードを入力してください</p>
+        <p class="muted">${t('join.hint')}</p>
       </form>`;
     const boxes = [...app.querySelectorAll<HTMLInputElement>('.code-boxes input')];
     const nameInput = $('#name', app) as HTMLInputElement;
@@ -162,8 +159,8 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
       e.preventDefault();
       const c = boxes.map((b) => b.value).join('');
       const n = nameInput.value.trim();
-      if (c.length !== CODE_LENGTH) return toast('6文字のゲームコードを入力してください', 'error');
-      if (!n) return toast('名前を入力してください', 'error');
+      if (c.length !== CODE_LENGTH) return toast(t('join.err.code'), 'error');
+      if (!n) return toast(t('join.err.name'), 'error');
       localStorage.setItem('xmas-auction-last-name', n);
       session = { code: c, name: n, playerId: randomId() };
       connect(session);
@@ -175,10 +172,10 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
     app.innerHTML = `
       <section class="waiting">
         <h1>Connecting…</h1>
-        <p>ゲーム <b style="letter-spacing:.15em">${esc(s.code)}</b> に接続しています</p>
-        <p class="muted" id="connStage">通信サーバーに接続しています…</p>
+        <p>${t('join.connectingTo', { code: `<b style="letter-spacing:.15em">${esc(s.code)}</b>` })}</p>
+        <p class="muted" id="connStage">${t('join.stage.server')}</p>
         <div class="snow-dots"><span></span><span></span><span></span></div>
-        <p><button class="btn secondary" id="cancel">やめる</button></p>
+        <p><button class="btn secondary" id="cancel">${t('join.cancel')}</button></p>
       </section>`;
     $('#cancel', app).addEventListener('click', leave);
   }
@@ -189,22 +186,22 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
     app.innerHTML = `
       <section class="waiting">
         <h1>${esc(st.gameName)}</h1>
-        <p>ようこそ、<b>${esc(me?.name ?? s.name)}</b> さん</p>
-        <div class="money-badge">所持金 ${yen(me?.money ?? st.initialMoney)}</div>
-        <p>作成者が <b>START</b> を押すとオークションが始まります</p>
+        <p>${t('join.welcome', { name: `<b>${esc(me?.name ?? s.name)}</b>` })}</p>
+        <div class="money-badge">${t('join.money', { money: yen(me?.money ?? st.initialMoney) })}</div>
+        <p>${t('join.waitStart')}</p>${st.hostName ? `<p class="muted">${esc(t('host.by', { name: st.hostName }))}</p>` : ''}
         <div class="snow-dots"><span></span><span></span><span></span></div>
         <div class="card" style="margin-top:24px;text-align:left">
-          <b>出品される商品(${st.items.length}点)</b>
+          <b>${t('join.items', { n: st.items.length })}</b>
           <table class="board"><tbody>
-            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td class="num">最低 ${yen(it.minPrice)}</td></tr>`).join('')}
+            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td class="num">${t('join.min', { price: yen(it.minPrice) })}</td></tr>`).join('')}
           </tbody></table>
         </div>
         <div class="card" style="margin-top:16px;text-align:left">
-          <b>参加者(${st.players.length}人)</b>
+          <b>${t('join.players', { n: st.players.length })}</b>
           <ul class="player-list">${st.players.map((p) => `<li class="${p.connected ? '' : 'off'}">${esc(p.name)}</li>`).join('')}</ul>
         </div>
-        <p>${online ? '' : '<span class="status err">再接続中…</span>'}</p>
-        <p><button class="btn secondary" id="leave">退出する</button></p>
+        <p>${online ? '' : `<span class="status err">${t('join.reconnecting')}</span>`}</p>
+        <p><button class="btn secondary" id="leave">${t('join.leave')}</button></p>
       </section>`;
     $('#leave', app).addEventListener('click', leave);
   }
@@ -213,7 +210,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
     if (!gameView) {
       gameView = new GameView({
         meId: s.playerId,
-        onBid: (amount) => (online ? client?.send({ t: 'bid', amount }) : toast('接続が切れています', 'error')),
+        onBid: (amount) => (online ? client?.send({ t: 'bid', amount }) : toast(t('join.offline'), 'error')),
         onPass: () => client?.send({ t: 'pass' }),
       });
       app.innerHTML = '';
@@ -224,17 +221,29 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
       app.appendChild(status);
     }
     gameView.update(st);
-    $('#netStatus', app).innerHTML = online ? '' : '<span class="status err">再接続中…</span>';
+    $('#netStatus', app).innerHTML = online ? '' : `<span class="status err">${t('join.reconnecting')}</span>`;
   }
 
   function renderFinished(st: GameState, s: Session): void {
     gameView = null;
-    app.innerHTML = `${resultsHtml(st, s.playerId)}<p class="center"><button class="btn secondary" id="leave">別のゲームに参加する</button></p>`;
+    app.innerHTML = `${resultsHtml(st, s.playerId)}<p class="center"><button class="btn secondary" id="leave">${t('join.another')}</button></p>`;
     $('#leave', app).addEventListener('click', leave);
   }
 
   if (session) connect(session);
   else render();
 
-  return () => client?.destroy();
+  return {
+    cleanup: () => client?.destroy(),
+    rerender: () => {
+      gameView = null;
+      // 接続中・コード入力中の画面は入力内容を保つため作り直さない
+      if (state) render();
+      else if (!session) {
+        const name = (document.getElementById('name') as HTMLInputElement | null)?.value ?? '';
+        const code = [...app.querySelectorAll<HTMLInputElement>('.code-boxes input')].map((b) => b.value).join('');
+        renderCodeEntry(code || presetCode, name);
+      }
+    },
+  };
 }

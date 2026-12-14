@@ -1,7 +1,7 @@
 // PeerJS(WebRTC)を使ったリアルタイム通信。
 // 作成者のブラウザが「親機」になり、参加者のブラウザが直接つながります。
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
-import type { ClientMessage, HostMessage } from './types';
+import type { ClientMessage, ErrorInfo, HostMessage } from './types';
 import { peerIdForCode } from './util';
 
 /**
@@ -30,7 +30,7 @@ export interface HostCallbacks {
   onOpen: () => void;
   onMessage: (conn: DataConnection, msg: ClientMessage) => void;
   onClose: (conn: DataConnection) => void;
-  onError: (message: string) => void;
+  onError: (error: ErrorInfo) => void;
 }
 
 export class HostRoom {
@@ -58,11 +58,11 @@ export class HostRoom {
     });
     this.peer.on('error', (err: Error & { type?: string }) => {
       if (err.type === 'unavailable-id') {
-        cb.onError('このゲームコードは他のゲームで使用中です。別のコードにしてください。');
+        cb.onError({ key: 'host.err.codeInUse' });
       } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-        cb.onError('通信サーバーに接続できません。再接続しています…');
+        cb.onError({ key: 'host.err.network' });
       } else if (err.type !== 'peer-unavailable') {
-        cb.onError(`通信エラー: ${err.type ?? err.message}`);
+        cb.onError({ key: 'host.err.other', params: { type: err.type ?? err.message } });
       }
     });
   }
