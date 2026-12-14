@@ -30,6 +30,9 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
   let state: GameState | null = null;
   let gameView: GameView | null = null;
   let online = false;
+  /** 作成者から届いた商品の写真 */
+  let images: (string | undefined)[] = [];
+  let imageTimer: number | undefined;
 
   // URL にコードが付いていて、前回と違うゲームなら新規参加にする
   if (presetCode && session && session.code !== presetCode) session = null;
@@ -40,6 +43,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
     state = null;
     gameView = null;
     session = null;
+    images = [];
     localStorage.removeItem(SESSION_KEY);
     renderCodeEntry('');
   }
@@ -80,6 +84,13 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
           localStorage.setItem(SESSION_KEY, JSON.stringify(s));
           if (first) toast(t('join.joined', { game: state.gameName }));
           render();
+        } else if (msg.t === 'image') {
+          if (Number.isInteger(msg.index) && typeof msg.data === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(msg.data)) {
+            images[msg.index] = msg.data;
+            // 写真がまとめて届くので、少し待ってから描き直す
+            clearTimeout(imageTimer);
+            imageTimer = window.setTimeout(() => state && render(), 120);
+          }
         } else if (msg.t === 'error') {
           toast(tErr(msg), 'error');
         } else if (msg.t === 'rejected') {
@@ -193,7 +204,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
         <div class="card" style="margin-top:24px;text-align:left">
           <b>${t('join.items', { n: st.items.length })}</b>
           <table class="board"><tbody>
-            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td class="num">${t('join.min', { price: yen(it.minPrice) })}</td></tr>`).join('')}
+            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td><div class="thumb-cell">${images[i] ? `<span class="thumb" style="background-image:url('${esc(images[i]!)}')"></span>` : ''}<span>${esc(it.name)}</span></div></td><td class="num">${t('join.min', { price: yen(it.minPrice) })}</td></tr>`).join('')}
           </tbody></table>
         </div>
         <div class="card" style="margin-top:16px;text-align:left">
@@ -220,7 +231,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
       status.id = 'netStatus';
       app.appendChild(status);
     }
-    gameView.update(st);
+    gameView.update(st, images);
     $('#netStatus', app).innerHTML = online ? '' : `<span class="status err">${t('join.reconnecting')}</span>`;
   }
 

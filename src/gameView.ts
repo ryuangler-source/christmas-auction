@@ -24,7 +24,8 @@ export class GameView {
       <h1 class="game-title" data-title></h1>
       <div class="item-card" data-card>
         <span class="no" data-no></span>
-        <span class="gift" aria-hidden="true">🎁</span>
+        <span class="item-photo" data-photo></span>
+        <span class="gift" aria-hidden="true" data-gift>🎁</span>
         <div data-banner></div>
       </div>
       <div class="item-name" data-item></div>
@@ -62,8 +63,14 @@ export class GameView {
     }
   }
 
-  update(s: GameState): void {
+  /** images は商品ごとの写真(参加者は別メッセージで受け取ったもの) */
+  update(s: GameState, images: (string | undefined)[] = s.items.map((i) => i.image)): void {
     const item = s.items[s.currentIndex];
+    const photo = images[s.currentIndex];
+    const photoEl = $('[data-photo]', this.el);
+    photoEl.style.backgroundImage = photo ? `url("${photo}")` : '';
+    photoEl.hidden = !photo;
+    $('[data-gift]', this.el).hidden = !!photo;
     const me = this.opts.meId ? s.players.find((p) => p.id === this.opts.meId) : undefined;
 
     $('[data-progress]', this.el).innerHTML = s.items

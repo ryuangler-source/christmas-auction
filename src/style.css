@@ -532,7 +532,7 @@ main {
 
 .goods-head {
   display: grid;
-  grid-template-columns: 1fr 1fr 34px;
+  grid-template-columns: 1fr 150px 1fr 34px;
   gap: 8px;
   background: var(--beige);
   border-radius: 12px;
@@ -551,7 +551,7 @@ main {
 
 .goods-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 34px;
+  grid-template-columns: 1fr 150px 1fr 34px;
   gap: 8px;
   margin-bottom: 10px;
   align-items: center;
@@ -579,6 +579,90 @@ main {
 
 .goods-row input:focus {
   outline: 3px solid var(--beige);
+}
+
+/* 商品写真 */
+.goods-row .photo-cell {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.goods-row div.photo-cell {
+  cursor: default;
+}
+
+.photo-preview {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+
+.photo-add {
+  color: rgba(255, 255, 255, 0.75);
+  display: flex;
+}
+
+.photo-cell:hover .photo-add {
+  color: #fff;
+}
+
+.photo-cell.has-photo .photo-add {
+  display: none;
+}
+
+.photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0;
+  display: none;
+}
+
+.photo-cell.has-photo .photo-remove {
+  display: block;
+}
+
+.photo-cell:focus-within {
+  outline: 3px solid var(--beige);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.item-photo {
+  position: absolute;
+  inset: 0;
+  background: center / contain no-repeat;
+}
+
+.thumb-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: center / cover no-repeat;
+  flex: none;
 }
 
 .row-del {
@@ -857,6 +941,8 @@ main {
 }
 
 .item-card .no {
+  z-index: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   position: absolute;
   left: 16px;
   top: 12px;
@@ -1123,6 +1209,15 @@ main {
   .goods-row input,
   .goods-row .cell {
     min-height: 56px;
+  }
+  .goods-head,
+  .goods-row {
+    grid-template-columns: 1fr 64px 1fr 26px;
+    gap: 6px;
+  }
+  .goods-head div {
+    font-size: 14px;
+    padding: 8px 2px;
   }
   .join {
     padding-top: 36px;

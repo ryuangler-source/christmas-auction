@@ -5,6 +5,8 @@ import type { MsgKey } from './i18n';
 export interface Item {
   name: string;
   minPrice: number;
+  /** 商品の写真(JPEG の data URL)。参加者への state には含めず、参加時に別メッセージで送る */
+  image?: string;
 }
 
 export interface Player {
@@ -61,5 +63,6 @@ export type ClientMessage =
 /** 作成者 → 参加者 */
 export type HostMessage =
   | { t: 'state'; state: GameState; you: string }
+  | { t: 'image'; index: number; data: string }
   | ({ t: 'error' } & ErrorInfo)
   | ({ t: 'rejected' } & ErrorInfo);

@@ -7,7 +7,7 @@ import { resultsHtml } from './results';
 import type { ClientMessage, ErrorInfo, GameState, Item } from './types';
 import { t, tErr } from './i18n';
 import { toast, type Page } from './ui';
-import { $, CODE_LENGTH, esc, normalizeCode, parseAmount, randomCode, yen } from './util';
+import { $, CODE_LENGTH, esc, normalizeCode, parseAmount, randomCode, resizeImage, saveLocal, yen } from './util';
 
 const STORAGE_KEY = 'xmas-auction-host';
 const DRAFT_KEY = 'xmas-auction-host-draft';
@@ -16,7 +16,7 @@ interface Draft {
   gameName: string;
   money: string;
   code: string;
-  items: { name: string; price: string }[];
+  items: { name: string; price: string; image?: string }[];
 }
 
 function loadDraft(): Draft {
@@ -44,15 +44,32 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
 
   // ---------- 通信 ----------
   function save(): void {
-    if (state) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state && !saveLocal(STORAGE_KEY, state)) {
+      // 写真で容量オーバーした場合は写真なしで保存
+      saveLocal(STORAGE_KEY, { ...state, items: state.items.map(({ name, minPrice }) => ({ name, minPrice })) });
+    }
+  }
+
+  /** 参加者に送る state(写真は重いので除く) */
+  function publicState(s: GameState): GameState {
+    return { ...s, items: s.items.map(({ name, minPrice }) => ({ name, minPrice })) };
   }
 
   function broadcast(): void {
     if (!state || !room) return;
+    const pub = publicState(state);
     for (const conn of room.conns) {
       const pid = connPlayer.get(conn);
-      if (pid) room.send(conn, { t: 'state', state, you: pid });
+      if (pid) room.send(conn, { t: 'state', state: pub, you: pid });
     }
+  }
+
+  /** 参加した人に商品の写真を1枚ずつ送る */
+  function sendImages(conn: DataConnection): void {
+    if (!state || !room) return;
+    state.items.forEach((it, index) => {
+      if (it.image) room!.send(conn, { t: 'image', index, data: it.image });
+    });
   }
 
   function changed(): void {
@@ -109,6 +126,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
       }
       connPlayer.set(conn, String(msg.playerId));
       changed();
+      sendImages(conn);
       return;
     }
     const pid = connPlayer.get(conn);
@@ -156,7 +174,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
           <button class="start-btn" type="submit">OPEN<small>${t('host.open')}</small></button>
         </section>
         <section class="goods-box">
-          <div class="goods-head"><div>Goods</div><div>Price</div><span></span></div>
+          <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div><span></span></div>
           <div id="rows"></div>
           <div class="add-row"><button type="button" class="plus-btn" id="addRow" aria-label="${t('host.addItem')}">+</button></div>
         </section>
@@ -168,21 +186,59 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
     f('code').value = d.code;
     const rows = $('#rows', app);
 
-    const addRow = (name = '', price = '') => {
+    const setPhoto = (row: HTMLElement, image: string) => {
+      row.dataset.image = image;
+      const box = $('.photo-cell', row);
+      box.classList.toggle('has-photo', !!image);
+      $('.photo-preview', box).style.backgroundImage = image ? `url("${image}")` : '';
+    };
+
+    const addRow = (name = '', price = '', image = '') => {
       const row = document.createElement('div');
       row.className = 'goods-row';
-      row.innerHTML = `<input data-name placeholder="${t('host.itemPh')}" maxlength="40" /><input data-price inputmode="numeric" placeholder="${t('host.pricePh')}" /><button type="button" class="row-del" aria-label="${t('host.delete')}">×</button>`;
+      row.innerHTML = `<input data-name placeholder="${t('host.itemPh')}" maxlength="40" />
+        <label class="cell photo-cell" title="${t('host.addPhoto')}">
+          <input type="file" accept="image/*" data-photo hidden />
+          <span class="photo-preview"></span>
+          <span class="photo-add" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>
+          <span class="sr-only">${t('host.addPhoto')}</span>
+          <button type="button" class="photo-remove" aria-label="${t('host.removePhoto')}">×</button>
+        </label>
+        <input data-price inputmode="numeric" placeholder="${t('host.pricePh')}" />
+        <button type="button" class="row-del" aria-label="${t('host.delete')}">×</button>`;
       ($('[data-name]', row) as HTMLInputElement).value = name;
       ($('[data-price]', row) as HTMLInputElement).value = price;
+      setPhoto(row, image);
+      const fileInput = $('[data-photo]', row) as HTMLInputElement;
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files?.[0];
+        fileInput.value = '';
+        if (!file) return;
+        try {
+          setPhoto(row, await resizeImage(file));
+          persist();
+        } catch {
+          toast(t('host.err.image'), 'error');
+        }
+      });
+      $('.photo-remove', row).addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setPhoto(row, '');
+        persist();
+      });
       $('.row-del', row).addEventListener('click', () => {
         if (rows.children.length > 1) row.remove();
-        else row.querySelectorAll('input').forEach((i) => (i.value = ''));
+        else {
+          row.querySelectorAll<HTMLInputElement>('input[data-name], input[data-price]').forEach((i) => (i.value = ''));
+          setPhoto(row, '');
+        }
         persist();
       });
       rows.appendChild(row);
       return row;
     };
-    d.items.forEach((it) => addRow(it.name, it.price));
+    d.items.forEach((it) => addRow(it.name, it.price, it.image ?? ''));
 
     const collect = (): Draft => ({
       gameName: f('gameName').value,
@@ -191,12 +247,20 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
       items: [...rows.children].map((r) => ({
         name: ($('[data-name]', r) as HTMLInputElement).value,
         price: ($('[data-price]', r) as HTMLInputElement).value,
+        image: (r as HTMLElement).dataset.image || undefined,
       })),
     });
-    const persist = () => localStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
+    let warned = false;
+    const persist = () => {
+      if (!saveLocal(DRAFT_KEY, collect()) && !warned) {
+        warned = true;
+        toast(t('host.err.storage'), 'error');
+      }
+    };
 
     form.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement;
+      if (t.type === 'file') return;
       if (t.name === 'code') t.value = normalizeCode(t.value);
       if (t.name === 'money' || t.hasAttribute('data-price')) {
         const n = parseAmount(t.value);
@@ -220,7 +284,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
       const code = normalizeCode(d.code);
       const items: Item[] = d.items
         .filter((i) => i.name.trim())
-        .map((i) => ({ name: i.name.trim(), minPrice: parseAmount(i.price) }));
+        .map((i) => ({ name: i.name.trim(), minPrice: parseAmount(i.price), ...(i.image ? { image: i.image } : {}) }));
       if (!d.gameName.trim()) return toast(t('host.err.name'), 'error');
       if (money <= 0) return toast(t('host.err.money'), 'error');
       if (code.length !== CODE_LENGTH) return toast(t('host.err.code', { n: CODE_LENGTH }), 'error');
@@ -251,8 +315,13 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
         <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>START<small>${t('host.joined', { n: s.players.length })}</small></button>
       </section>
       <section class="goods-box">
-        <div class="goods-head"><div>Goods</div><div>Price</div><span></span></div>
-        ${s.items.map((i) => `<div class="goods-row"><div class="cell">${esc(i.name)}</div><div class="cell">${yen(i.minPrice)}</div><span></span></div>`).join('')}
+        <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div><span></span></div>
+        ${s.items
+          .map(
+            (i) =>
+              `<div class="goods-row"><div class="cell">${esc(i.name)}</div><div class="cell photo-cell ${i.image ? 'has-photo' : ''}"><span class="photo-preview" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ''}></span></div><div class="cell">${yen(i.minPrice)}</div><span></span></div>`,
+          )
+          .join('')}
       </section>
       <section class="lobby">
         <div class="card center">
