@@ -28,15 +28,23 @@ function route(): void {
 window.addEventListener('hashchange', route);
 route();
 
-// ハンバーガーメニュー
+// ハンバーガーメニュー(右からスライドするパネル)
 const menuBtn = document.getElementById('menuBtn')!;
+const menuClose = document.getElementById('menuClose')!;
 const menu = document.getElementById('menu')!;
-menuBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  menu.hidden = !menu.hidden;
-  menuBtn.setAttribute('aria-expanded', String(!menu.hidden));
-});
-document.addEventListener('click', () => {
-  menu.hidden = true;
-  menuBtn.setAttribute('aria-expanded', 'false');
+const backdrop = document.getElementById('drawerBackdrop')!;
+
+function setMenu(open: boolean): void {
+  menu.classList.toggle('open', open);
+  menu.setAttribute('aria-hidden', String(!open));
+  backdrop.hidden = !open;
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+
+menuBtn.addEventListener('click', () => setMenu(true));
+menuClose.addEventListener('click', () => setMenu(false));
+backdrop.addEventListener('click', () => setMenu(false));
+menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') setMenu(false);
 });

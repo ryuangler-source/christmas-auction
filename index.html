@@ -18,11 +18,15 @@
       <button class="menu-btn" id="menuBtn" aria-label="メニュー" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
-      <nav class="menu" id="menu" hidden>
-        <a href="#/">参加する(プレイヤー)</a>
-        <a href="#/host">ゲームを作る(作成者)</a>
-      </nav>
     </header>
+    <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <nav class="drawer" id="menu" aria-hidden="true">
+      <div class="drawer-top">
+        <button class="drawer-close" id="menuClose" aria-label="メニューを閉じる"></button>
+      </div>
+      <a href="#/host">create game</a>
+      <a href="#/">Play game</a>
+    </nav>
     <main id="app"></main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>

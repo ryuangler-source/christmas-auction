@@ -91,27 +91,87 @@ button:disabled {
   background: var(--red);
 }
 
-.menu {
+/* 右からスライドするメニュー */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 379px;
+  max-width: 85vw;
+  z-index: 40;
+  background: rgba(160, 120, 94, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  visibility: hidden;
+}
+
+.drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-top {
+  align-self: stretch;
+  height: 106px;
+  background: rgba(55, 62, 22, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 36px;
+  margin-bottom: 22px;
+}
+
+.drawer-close {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.drawer-close::before,
+.drawer-close::after {
+  content: '';
   position: absolute;
-  right: 24px;
-  top: 92px;
-  z-index: 20;
+  left: 50%;
+  top: 50%;
+  width: 66px;
+  height: 9px;
+  border-radius: 5px;
   background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
-.menu a {
-  display: block;
-  padding: 12px 20px;
-  color: var(--ink);
+.drawer-close::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.drawer-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.drawer a {
+  color: #fff;
   text-decoration: none;
+  font-size: 28px;
+  padding: 14px 24px;
+  letter-spacing: 0.01em;
 }
 
-.menu a:hover {
-  background: var(--cream);
+.drawer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgba(0, 0, 0, 0.12);
 }
 
 main {
@@ -796,9 +856,21 @@ main {
   .toast {
     top: 86px;
   }
-  .menu {
-    top: 68px;
-    right: 12px;
+  .drawer-top {
+    height: 76px;
+    padding-right: 20px;
+  }
+  .drawer-close {
+    width: 36px;
+    height: 36px;
+  }
+  .drawer-close::before,
+  .drawer-close::after {
+    width: 44px;
+    height: 6px;
+  }
+  .drawer a {
+    font-size: 24px;
   }
   main {
     padding: 20px 14px 48px;
