@@ -518,13 +518,28 @@ main {
 }
 
 .name-row input {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fff;
-  padding: 12px 18px;
-  font-size: 22px;
-  width: 320px;
+  border: 0;
+  border-radius: 22px;
+  background: #5c230c;
+  color: #fff;
+  text-align: center;
+  padding: 14px 24px;
+  font-size: 28px;
+  width: 396px;
   max-width: 100%;
+}
+
+.name-row input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 20px;
+}
+
+.name-row input:focus {
+  outline: 3px solid var(--beige);
+}
+
+.name-row .btn {
+  border-radius: 22px;
 }
 
 .waiting {
