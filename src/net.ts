@@ -8,11 +8,22 @@ import { peerIdForCode } from './util';
  * 通信サーバーの設定。通常は PeerJS の無料公開サーバーを使います。
  * 自前のサーバーを使う場合は VITE_PEER_HOST / VITE_PEER_PORT / VITE_PEER_PATH を設定してください。
  */
+// NAT 越え用の STUN/TURN サーバー(Google の STUN + PeerJS 公式の TURN)
+const ICE_SERVERS: RTCIceServer[] = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+  {
+    urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'],
+    username: 'peerjs',
+    credential: 'peerjsp',
+  },
+];
+
 function peerOptions(): PeerOptions {
+  const config = { iceServers: ICE_SERVERS };
   const host = import.meta.env.VITE_PEER_HOST as string | undefined;
-  if (!host) return {};
+  if (!host) return { config };
   const port = Number(import.meta.env.VITE_PEER_PORT ?? 443);
-  return { host, port, path: (import.meta.env.VITE_PEER_PATH as string | undefined) ?? '/', secure: port === 443 };
+  return { config, host, port, path: (import.meta.env.VITE_PEER_PATH as string | undefined) ?? '/', secure: port === 443 };
 }
 
 export interface HostCallbacks {
@@ -66,41 +77,82 @@ export class HostRoom {
   }
 }
 
+export type ClientStage = 'server' | 'host' | 'slow';
+
 export interface ClientCallbacks {
   onConnected: () => void;
   onMessage: (msg: HostMessage) => void;
   onDisconnected: () => void;
   onNotFound: () => void;
+  /** 接続の進み具合(画面表示用) */
+  onStage?: (stage: ClientStage) => void;
 }
 
-/** 参加者側。切れたら自動で再接続する */
+/** 作成者のブラウザとの接続が開くまで待つ時間 */
+const CONNECT_TIMEOUT_MS = 8000;
+
+/** 参加者側。つながらない・切れたときは自動で再接続する */
 export class ClientConnection {
-  private peer: Peer;
+  private peer!: Peer;
   private conn: DataConnection | null = null;
   private destroyed = false;
   private everConnected = false;
   private retryTimer: number | undefined;
+  private timeoutTimer: number | undefined;
+  private attempts = 0;
 
-  constructor(private code: string, private cb: ClientCallbacks) {
-    this.peer = new Peer(peerOptions());
-    this.peer.on('open', () => this.connect());
-    this.peer.on('disconnected', () => {
-      if (!this.destroyed) setTimeout(() => !this.destroyed && this.peer.reconnect(), 1500);
+  constructor(
+    private code: string,
+    private cb: ClientCallbacks,
+  ) {
+    this.createPeer();
+  }
+
+  private createPeer(): void {
+    this.cb.onStage?.('server');
+    const peer = new Peer(peerOptions());
+    this.peer = peer;
+    peer.on('open', () => this.connect());
+    peer.on('disconnected', () => {
+      if (!this.destroyed && this.peer === peer) setTimeout(() => !this.destroyed && !peer.destroyed && peer.reconnect(), 1500);
     });
-    this.peer.on('error', (err: Error & { type?: string }) => {
+    peer.on('error', (err: Error & { type?: string }) => {
+      if (this.destroyed || this.peer !== peer) return;
       if (err.type === 'peer-unavailable') {
         if (!this.everConnected) this.cb.onNotFound();
         else this.scheduleRetry();
+      } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') {
+        // 通信サーバーにつながらない → 作り直して再試行
+        this.cb.onStage?.('slow');
+        clearTimeout(this.retryTimer);
+        this.retryTimer = window.setTimeout(() => {
+          if (this.destroyed) return;
+          peer.destroy();
+          this.createPeer();
+        }, 3000);
       }
     });
   }
 
   private connect(): void {
     if (this.destroyed) return;
+    this.attempts += 1;
+    this.cb.onStage?.(this.attempts > 1 && !this.everConnected ? 'slow' : 'host');
     const conn = this.peer.connect(peerIdForCode(this.code), { reliable: true });
     this.conn = conn;
+    clearTimeout(this.timeoutTimer);
+    this.timeoutTimer = window.setTimeout(() => {
+      // 一定時間で開かなければ張り直す
+      if (this.conn === conn && !conn.open) {
+        this.conn = null;
+        conn.close();
+        this.connect();
+      }
+    }, CONNECT_TIMEOUT_MS);
     conn.on('open', () => {
+      clearTimeout(this.timeoutTimer);
       this.everConnected = true;
+      this.attempts = 0;
       this.cb.onConnected();
     });
     conn.on('data', (data) => this.cb.onMessage(data as HostMessage));
@@ -114,7 +166,15 @@ export class ClientConnection {
   private scheduleRetry(): void {
     if (this.destroyed) return;
     clearTimeout(this.retryTimer);
-    this.retryTimer = window.setTimeout(() => this.connect(), 2000);
+    this.retryTimer = window.setTimeout(() => {
+      if (this.destroyed) return;
+      if (this.peer.destroyed || this.peer.disconnected) {
+        this.peer.destroy();
+        this.createPeer();
+      } else {
+        this.connect();
+      }
+    }, 2000);
   }
 
   send(msg: ClientMessage): void {
@@ -124,6 +184,7 @@ export class ClientConnection {
   destroy(): void {
     this.destroyed = true;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.timeoutTimer);
     this.peer.destroy();
   }
 }

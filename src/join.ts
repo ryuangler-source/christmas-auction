@@ -52,6 +52,16 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
         online = true;
         client?.send({ t: 'join', playerId: s.playerId, name: s.name });
       },
+      onStage: (stage) => {
+        const el = document.getElementById('connStage');
+        if (!el) return;
+        el.textContent =
+          stage === 'server'
+            ? '通信サーバーに接続しています…'
+            : stage === 'host'
+              ? '作成者のブラウザに接続しています…'
+              : '時間がかかっています。作成者のページが開いたままか、通信環境を確認してください。自動で再試行しています…';
+      },
       onDisconnected: () => {
         online = false;
         toast('接続が切れました。再接続しています…', 'error');
@@ -166,6 +176,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Cleanup {
       <section class="waiting">
         <h1>Connecting…</h1>
         <p>ゲーム <b style="letter-spacing:.15em">${esc(s.code)}</b> に接続しています</p>
+        <p class="muted" id="connStage">通信サーバーに接続しています…</p>
         <div class="snow-dots"><span></span><span></span><span></span></div>
         <p><button class="btn secondary" id="cancel">やめる</button></p>
       </section>`;
