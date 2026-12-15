@@ -1,5 +1,6 @@
 // 1つ目の画面:作成者ページ
 import type { DataConnection } from 'peerjs';
+import QRCode from 'qrcode';
 import * as engine from './engine';
 import { GameView } from './gameView';
 import { HostRoom } from './net';
@@ -41,6 +42,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
   let roomError: ErrorInfo | null = null;
   const connPlayer = new Map<DataConnection, string>();
   let gameView: GameView | null = null;
+  let qrCache: { url: string; svg: string } | null = null;
 
   // ---------- 通信 ----------
   function save(): void {
@@ -314,21 +316,15 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
         </div>
         <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>${t('host.startBtn')}<small>${t('host.joined', { n: s.players.length })}</small></button>
       </section>
-      <section class="goods-box">
-        <div class="goods-head"><div>${t('label.goods')}</div><div>${t('host.photo')}</div><div>${t('label.price')}</div></div>
-        ${s.items
-          .map(
-            (i) =>
-              `<div class="goods-row"><div class="cell">${esc(i.name)}</div><div class="cell photo-cell ${i.image ? 'has-photo' : ''}"><span class="photo-preview" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ''}></span></div><div class="cell">${yen(i.minPrice)}</div></div>`,
-          )
-          .join('')}
-      </section>
-      <section class="lobby">
-        <div class="card center">
-          <div>${t('host.tellCode')}</div>
+      <section class="qr-box">
+        <div class="qr" id="qr" role="img" aria-label="${t('host.qrAria')}">${qrCache?.url === joinUrl ? qrCache.svg : ''}</div>
+        <div class="qr-info">
+          <div>${t('host.scanQr')}</div>
           <div class="big-code">${s.code}</div>
           <div class="muted" style="word-break:break-all">${t('host.joinPage')}<a href="${esc(joinUrl)}" target="_blank" rel="noopener">${esc(joinUrl)}</a></div>
         </div>
+      </section>
+      <section class="lobby single">
         <div class="card">
           <b>${t('host.players', { n: s.players.length })}</b>
           ${
@@ -339,6 +335,16 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
         </div>
       </section>
       <p class="center"><button class="btn secondary" id="reset">${t('host.recreate')}</button></p>`;
+    if (qrCache?.url !== joinUrl) {
+      // 参加ページのQRコード(端末内で生成するので外部サービスは使わない)
+      QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#1d1d1d', light: '#f5e6d3' } })
+        .then((svg) => {
+          qrCache = { url: joinUrl, svg };
+          const el = document.getElementById('qr');
+          if (el) el.innerHTML = svg;
+        })
+        .catch(() => {});
+    }
     $('#start', app).addEventListener('click', () => {
       if (!state) return;
       engine.startGame(state);
