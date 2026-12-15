@@ -126,8 +126,8 @@ button:disabled {
 .account {
   position: absolute;
   left: 36px;
-  top: 50%;
-  transform: translateY(-50%);
+  /* transform を使うとガラス(backdrop-filter)のぼかしが効かなくなるため、ボタンの高さの半分だけずらす */
+  top: calc(50% - 26px);
   z-index: 30;
 }
 
@@ -165,18 +165,47 @@ button:disabled {
   left: 0;
   top: 64px;
   min-width: 240px;
-  background: #a0785e; /* 右のメニューと同じ茶色 */
   color: #fff;
-  border-radius: 12px;
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  /* Liquid Glass:茶色のガラス越しに背景をぼかして見せる */
+  background: linear-gradient(135deg, rgba(186, 142, 112, 0.7), rgba(122, 86, 62, 0.64));
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 0 20px rgba(255, 255, 255, 0.12),
+    0 14px 36px rgba(40, 20, 10, 0.28);
+  text-shadow: 0 1px 2px rgba(60, 30, 15, 0.25);
+}
+
+/* ガラスの表面の光(左上が明るく光る) */
+.account-pop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 60% at 15% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 40%);
+  pointer-events: none;
+}
+
+/* ぼかしに対応していないブラウザでは、これまでの茶色で表示 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .account-pop {
+    background: #a0785e;
+  }
 }
 
 .account-pop .who {
   padding: 14px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .account-pop .who span {
@@ -186,6 +215,7 @@ button:disabled {
 
 .account-pop a,
 .account-pop button {
+  position: relative;
   display: block;
   width: 100%;
   text-align: left;
@@ -1382,6 +1412,7 @@ main {
   }
   .account {
     left: 14px;
+    top: calc(50% - 20px);
   }
   .account-btn {
     width: 40px;
