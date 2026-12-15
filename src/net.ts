@@ -148,7 +148,7 @@ export class ClientConnection {
         conn.close();
         this.connect();
       }
-    }, CONNECT_TIMEOUT_MS);
+    }, Math.min(CONNECT_TIMEOUT_MS * this.attempts, 30000)); // 回線が遅いと 8 秒では足りないので、再試行のたびに待ち時間を延ばす
     conn.on('open', () => {
       clearTimeout(this.timeoutTimer);
       this.everConnected = true;
