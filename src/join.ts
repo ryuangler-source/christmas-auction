@@ -119,7 +119,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
     gameView = null;
     app.innerHTML = `
       <form class="join" id="joinForm" autocomplete="off">
-        <h1>Game-Code</h1>
+        <h1>${t('join.title')}</h1>
         <div class="code-boxes">
           ${Array.from({ length: CODE_LENGTH }, (_, i) => `<input maxlength="1" data-i="${i}" aria-label="${t('join.codeAria', { n: i + 1 })}" autocapitalize="characters" />`).join('')}
         </div>

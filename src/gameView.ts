@@ -39,7 +39,7 @@ export class GameView {
                <form class="add-row-game" data-bid-form>
                  <input class="pill" data-amount inputmode="numeric" autocomplete="off" aria-label="${t('game.amountAria')}" />
                  <button class="pill go" type="submit" data-bid>${t('game.bidBtn')}</button>
-                 <button class="pill no" type="button" data-pass>No</button>
+                 <button class="pill no" type="button" data-pass>${t('game.pass')}</button>
                </form>`
             : ''
         }
@@ -109,8 +109,8 @@ export class GameView {
     if (s.phase === 'sold' && result) {
       const mine = result.winnerId && result.winnerId === this.opts.meId;
       banner.innerHTML = result.winnerId
-        ? `<div class="sold-banner"><div class="big">Sold!</div><div class="who">${mine ? t('game.youWon') : t('game.wonBy', { name: esc(result.winnerName ?? '') })}</div><div>${yen(result.price)}</div></div>`
-        : `<div class="sold-banner unsold"><div class="big">No Bid</div><div class="who">${t('game.unsold')}</div></div>`;
+        ? `<div class="sold-banner"><div class="big">${t('game.sold')}</div><div class="who">${mine ? t('game.youWon') : t('game.wonBy', { name: esc(result.winnerName ?? '') })}</div><div>${yen(result.price)}</div></div>`
+        : `<div class="sold-banner unsold"><div class="big">${t('game.noBid')}</div><div class="who">${t('game.unsold')}</div></div>`;
     } else {
       banner.innerHTML = '';
     }
@@ -137,7 +137,7 @@ export class GameView {
       bidBtn.disabled = !canAct || (me ? me.money < (s.leaderId ? s.currentPrice + 1 : s.currentPrice) : true);
       passBtn.disabled = !canAct;
       passBtn.classList.toggle('on', passed);
-      passBtn.textContent = passed ? 'No ✓' : 'No';
+      passBtn.textContent = passed ? `${t('game.pass')} ✓` : t('game.pass');
     }
 
     // 所持金

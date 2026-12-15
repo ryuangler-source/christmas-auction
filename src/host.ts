@@ -162,19 +162,19 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
       <form id="setup">
         <section class="host-top">
           <div class="fields">
-            <label class="field"><span>Game Name</span><input name="gameName" maxlength="40" required /></label>
-            <label class="field"><span>Game Assets</span><input name="money" inputmode="numeric" required /></label>
-            <div class="field"><span>Game Code</span>
+            <label class="field"><span>${t('label.gameName')}</span><input name="gameName" maxlength="40" required /></label>
+            <label class="field"><span>${t('label.gameAssets')}</span><input name="money" inputmode="numeric" required /></label>
+            <div class="field"><span>${t('label.gameCode')}</span>
               <div class="code-wrap">
                 <input name="code" maxlength="${CODE_LENGTH}" autocomplete="off" required />
                 <button type="button" class="mini-btn" id="regen">${t('host.regen')}</button>
               </div>
             </div>
           </div>
-          <button class="start-btn" type="submit">OPEN<small>${t('host.open')}</small></button>
+          <button class="start-btn" type="submit">${t('host.openBtn')}<small>${t('host.open')}</small></button>
         </section>
         <section class="goods-box">
-          <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div></div>
+          <div class="goods-head"><div>${t('label.goods')}</div><div>${t('host.photo')}</div><div>${t('label.price')}</div></div>
           <div id="rows"></div>
           <div class="add-row"><button type="button" class="plus-btn" id="addRow" aria-label="${t('host.addItem')}">+</button></div>
         </section>
@@ -307,15 +307,15 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
     app.innerHTML = `
       <section class="host-top">
         <div class="fields">
-          <div class="field"><span>Game Name</span><b>${esc(s.gameName)}</b></div>
-          <div class="field"><span>Game Assets</span><b>${yen(s.initialMoney)}</b></div>
-          <div class="field"><span>Game Code</span><b style="letter-spacing:.2em">${s.code}</b></div>
+          <div class="field"><span>${t('label.gameName')}</span><b>${esc(s.gameName)}</b></div>
+          <div class="field"><span>${t('label.gameAssets')}</span><b>${yen(s.initialMoney)}</b></div>
+          <div class="field"><span>${t('label.gameCode')}</span><b style="letter-spacing:.2em">${s.code}</b></div>
           <div>${statusHtml()}</div>
         </div>
-        <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>START<small>${t('host.joined', { n: s.players.length })}</small></button>
+        <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>${t('host.startBtn')}<small>${t('host.joined', { n: s.players.length })}</small></button>
       </section>
       <section class="goods-box">
-        <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div></div>
+        <div class="goods-head"><div>${t('label.goods')}</div><div>${t('host.photo')}</div><div>${t('label.price')}</div></div>
         ${s.items
           .map(
             (i) =>
@@ -383,7 +383,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
                   : p.id === s.leaderId
                     ? `<span class="tag lead">${t('host.tag.lead')}</span>`
                     : s.passed.includes(p.id)
-                      ? '<span class="tag">No</span>'
+                      ? `<span class="tag">${t('host.tag.pass')}</span>`
                       : '';
                 return `<tr><td>${esc(p.name)}</td><td>${tag}</td><td class="num">${yen(p.money)}</td></tr>`;
               })

@@ -165,7 +165,7 @@ button:disabled {
   left: 0;
   top: 64px;
   min-width: 240px;
-  background: #fff;
+  background: var(--gray);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
@@ -181,7 +181,7 @@ button:disabled {
 
 .account-pop .who span {
   font-size: 14px;
-  color: #6b5a52;
+  color: #3d3330;
   word-break: break-all;
 }
 
@@ -200,7 +200,7 @@ button:disabled {
 
 .account-pop a:hover,
 .account-pop button:hover {
-  background: var(--cream);
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* ログイン画面 */
@@ -224,8 +224,9 @@ button:disabled {
   justify-content: center;
   gap: 12px;
   width: 100%;
-  background: #fff;
-  border: 1px solid #c9c2bc;
+  background: var(--gray);
+  border: 0;
+  color: #1d1d1d;
   border-radius: 22px;
   padding: 14px 20px;
   font-size: 18px;
@@ -233,7 +234,7 @@ button:disabled {
 }
 
 .google-btn:hover {
-  background: #faf7f3;
+  background: #b5b8bb;
 }
 
 .login-or {
