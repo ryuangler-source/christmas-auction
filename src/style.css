@@ -78,17 +78,48 @@ button:disabled {
   background: none;
   border: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: 4px;
+  --bar-gap: 15px;
+  z-index: 45; /* 開いたメニューより手前に出して閉じるボタンにする */
 }
 
 .menu-btn span {
-  display: block;
+  position: absolute;
+  left: 0;
+  width: 100%;
   height: 4px;
   border-radius: 2px;
-  background: var(--red);
+  background: #fff;
+  transition:
+    transform 0.3s ease,
+    opacity 0.2s ease,
+    top 0.3s ease;
+}
+
+.menu-btn span:nth-child(1) {
+  top: calc(50% - 2px - var(--bar-gap));
+}
+
+.menu-btn span:nth-child(2) {
+  top: calc(50% - 2px);
+}
+
+.menu-btn span:nth-child(3) {
+  top: calc(50% - 2px + var(--bar-gap));
+}
+
+.menu-btn.open span:nth-child(1) {
+  top: calc(50% - 2px);
+  transform: rotate(45deg);
+}
+
+.menu-btn.open span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.menu-btn.open span:nth-child(3) {
+  top: calc(50% - 2px);
+  transform: rotate(-45deg);
 }
 
 /* 左上のアカウントアイコン */
@@ -259,28 +290,62 @@ button:disabled {
   font-size: 15px;
 }
 
-/* 言語切り替え */
+/* 言語切り替え(メニューの下) */
 .lang-switch {
-  margin-top: auto;
-  margin-bottom: 36px;
+  margin: 28px 40px 0;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: rgba(255, 255, 255, 0.7);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.lang-title {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
 }
 
 .lang-switch button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   background: none;
   border: 0;
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 20px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  color: #fff;
+  font-size: 22px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.lang-switch button:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .lang-switch button.active {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.lang-switch .check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lang-switch button.active .check::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
 }
 
 /* 右からスライドするメニュー */
@@ -295,7 +360,7 @@ button:disabled {
   background: rgba(160, 120, 94, 0.94);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   transform: translateX(100%);
   transition: transform 0.3s ease;
   visibility: hidden;
@@ -307,50 +372,23 @@ button:disabled {
 }
 
 .drawer-top {
-  align-self: stretch;
   height: 106px;
+  flex: none;
   background: rgba(55, 62, 22, 0.96);
+}
+
+.drawer-links {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-right: 36px;
-  margin-bottom: 22px;
-}
-
-.drawer-close {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  background: none;
-  border: 0;
-  padding: 0;
-}
-
-.drawer-close::before,
-.drawer-close::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 66px;
-  height: 9px;
-  border-radius: 5px;
-  background: #fff;
-}
-
-.drawer-close::before {
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.drawer-close::after {
-  transform: translate(-50%, -50%) rotate(-45deg);
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px 40px 0;
 }
 
 .drawer a {
   color: #fff;
   text-decoration: none;
   font-size: 28px;
-  padding: 14px 24px;
+  padding: 12px 0;
   letter-spacing: 0.01em;
 }
 
@@ -524,15 +562,12 @@ main {
 }
 
 .goods-box {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px 20px 20px;
-  min-height: 360px;
+  padding: 14px 0 20px;
 }
 
 .goods-head {
   display: grid;
-  grid-template-columns: 1fr 150px 1fr 34px;
+  grid-template-columns: 1fr 150px 1fr;
   gap: 8px;
   background: var(--beige);
   border-radius: 12px;
@@ -550,8 +585,10 @@ main {
 }
 
 .goods-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr 150px 1fr 34px;
+  grid-template-columns: 1fr 150px 1fr;
+  padding: 0 7px; /* 見出し(Goods / Photo / Price)と左右の端を揃える */
   gap: 8px;
   margin-bottom: 10px;
   align-items: center;
@@ -666,16 +703,44 @@ main {
 }
 
 .row-del {
-  background: none;
+  position: absolute;
+  top: -8px;
+  right: -1px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   border: 0;
-  color: var(--red);
-  font-size: 26px;
+  padding: 0;
+  background: var(--red);
+  color: #fff;
+  font-size: 16px;
   line-height: 1;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.goods-row:hover .row-del,
+.goods-row:focus-within .row-del {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .row-del {
+    opacity: 1;
+  }
 }
 
 .add-row {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: 1fr 150px 1fr;
+  gap: 8px;
+  padding: 0 7px;
+}
+
+/* + ボタンは Price の列の下 */
+.add-row .plus-btn {
+  grid-column: 3;
+  justify-self: center;
 }
 
 .plus-btn {
@@ -1147,6 +1212,7 @@ main {
     right: 16px;
     width: 34px;
     height: 34px;
+    --bar-gap: 11px;
   }
   .toast {
     top: 86px;
@@ -1166,16 +1232,12 @@ main {
   }
   .drawer-top {
     height: 76px;
-    padding-right: 20px;
   }
-  .drawer-close {
-    width: 36px;
-    height: 36px;
+  .drawer-links {
+    padding: 16px 28px 0;
   }
-  .drawer-close::before,
-  .drawer-close::after {
-    width: 44px;
-    height: 6px;
+  .lang-switch {
+    margin: 22px 28px 0;
   }
   .drawer a {
     font-size: 24px;
@@ -1199,7 +1261,7 @@ main {
     font-size: 30px;
   }
   .goods-box {
-    padding: 10px;
+    padding: 10px 0;
   }
   .goods-head div,
   .goods-row input,
@@ -1211,8 +1273,9 @@ main {
     min-height: 56px;
   }
   .goods-head,
-  .goods-row {
-    grid-template-columns: 1fr 64px 1fr 26px;
+  .goods-row,
+  .add-row {
+    grid-template-columns: 1fr 64px 1fr;
     gap: 6px;
   }
   .goods-head div {

@@ -58,8 +58,10 @@ window.addEventListener('hashchange', route);
 function applyStaticText(): void {
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n as MsgKey)));
   document.getElementById('menuBtn')!.setAttribute('aria-label', t('menu.open'));
-  document.getElementById('menuClose')!.setAttribute('aria-label', t('menu.close'));
-  document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => b.classList.toggle('active', b.dataset.lang === getLang()));
+  document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.lang === getLang());
+    b.setAttribute('aria-checked', String(b.dataset.lang === getLang()));
+  });
   renderAccount();
 }
 
@@ -134,7 +136,6 @@ onAuthChange(() => {
 
 // ---------- ハンバーガーメニュー(右からスライドするパネル) ----------
 const menuBtn = document.getElementById('menuBtn')!;
-const menuClose = document.getElementById('menuClose')!;
 const menu = document.getElementById('menu')!;
 const backdrop = document.getElementById('drawerBackdrop')!;
 
@@ -143,10 +144,12 @@ function setMenu(open: boolean): void {
   menu.setAttribute('aria-hidden', String(!open));
   backdrop.hidden = !open;
   menuBtn.setAttribute('aria-expanded', String(open));
+  menuBtn.classList.toggle('open', open);
+  menuBtn.setAttribute('aria-label', open ? t('menu.close') : t('menu.open'));
 }
 
-menuBtn.addEventListener('click', () => setMenu(true));
-menuClose.addEventListener('click', () => setMenu(false));
+// 三本線のボタンがそのまま×になって、閉じるボタンも兼ねる
+menuBtn.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
 backdrop.addEventListener('click', () => setMenu(false));
 menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
 document.addEventListener('keydown', (e) => {

@@ -113,6 +113,9 @@ const ja = {
 
   // ゲーム画面
   'game.amountAria': '入札金額',
+  'game.nowPrice': '現在価格',
+  'game.bidLabel': '入札額',
+  'game.bidBtn': '入札',
   'game.highest': '現在の最高額',
   'game.minimum': '最低価格',
   'game.youLead': '👑 あなたが最高入札者です',
@@ -259,6 +262,9 @@ const en: Record<MsgKey, string> = {
   'join.another': 'Join another game',
 
   'game.amountAria': 'Bid amount',
+  'game.nowPrice': 'Current Price',
+  'game.bidLabel': 'New Bid',
+  'game.bidBtn': 'Bid',
   'game.highest': 'Highest bid',
   'game.minimum': 'Minimum price',
   'game.youLead': '👑 You are the highest bidder',

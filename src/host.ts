@@ -162,11 +162,11 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
       <form id="setup">
         <section class="host-top">
           <div class="fields">
-            <label class="field"><span>Game Name</span><input name="gameName" placeholder="${t('host.namePh')}" maxlength="40" required /></label>
-            <label class="field"><span>Game Assets</span><input name="money" inputmode="numeric" placeholder="${t('host.moneyPh')}" required /></label>
+            <label class="field"><span>Game Name</span><input name="gameName" maxlength="40" required /></label>
+            <label class="field"><span>Game Assets</span><input name="money" inputmode="numeric" required /></label>
             <div class="field"><span>Game Code</span>
               <div class="code-wrap">
-                <input name="code" maxlength="${CODE_LENGTH}" placeholder="${t('host.codePh')}" autocomplete="off" required />
+                <input name="code" maxlength="${CODE_LENGTH}" autocomplete="off" required />
                 <button type="button" class="mini-btn" id="regen">${t('host.regen')}</button>
               </div>
             </div>
@@ -174,7 +174,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
           <button class="start-btn" type="submit">OPEN<small>${t('host.open')}</small></button>
         </section>
         <section class="goods-box">
-          <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div><span></span></div>
+          <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div></div>
           <div id="rows"></div>
           <div class="add-row"><button type="button" class="plus-btn" id="addRow" aria-label="${t('host.addItem')}">+</button></div>
         </section>
@@ -196,7 +196,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
     const addRow = (name = '', price = '', image = '') => {
       const row = document.createElement('div');
       row.className = 'goods-row';
-      row.innerHTML = `<input data-name placeholder="${t('host.itemPh')}" maxlength="40" />
+      row.innerHTML = `<input data-name maxlength="40" aria-label="${t('host.itemPh')}" />
         <label class="cell photo-cell" title="${t('host.addPhoto')}">
           <input type="file" accept="image/*" data-photo hidden />
           <span class="photo-preview"></span>
@@ -204,7 +204,7 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
           <span class="sr-only">${t('host.addPhoto')}</span>
           <button type="button" class="photo-remove" aria-label="${t('host.removePhoto')}">×</button>
         </label>
-        <input data-price inputmode="numeric" placeholder="${t('host.pricePh')}" />
+        <input data-price inputmode="numeric" aria-label="${t('host.pricePh')}" />
         <button type="button" class="row-del" aria-label="${t('host.delete')}">×</button>`;
       ($('[data-name]', row) as HTMLInputElement).value = name;
       ($('[data-price]', row) as HTMLInputElement).value = price;
@@ -315,11 +315,11 @@ export function mountHost(app: HTMLElement, hostName?: string): Page {
         <button class="start-btn" id="start" ${s.players.some((p) => p.connected) && roomStatus === 'open' ? '' : 'disabled'}>START<small>${t('host.joined', { n: s.players.length })}</small></button>
       </section>
       <section class="goods-box">
-        <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div><span></span></div>
+        <div class="goods-head"><div>Goods</div><div>${t('host.photo')}</div><div>Price</div></div>
         ${s.items
           .map(
             (i) =>
-              `<div class="goods-row"><div class="cell">${esc(i.name)}</div><div class="cell photo-cell ${i.image ? 'has-photo' : ''}"><span class="photo-preview" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ''}></span></div><div class="cell">${yen(i.minPrice)}</div><span></span></div>`,
+              `<div class="goods-row"><div class="cell">${esc(i.name)}</div><div class="cell photo-cell ${i.image ? 'has-photo' : ''}"><span class="photo-preview" ${i.image ? `style="background-image:url('${esc(i.image)}')"` : ''}></span></div><div class="cell">${yen(i.minPrice)}</div></div>`,
           )
           .join('')}
       </section>

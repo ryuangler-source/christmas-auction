@@ -30,15 +30,15 @@ export class GameView {
       </div>
       <div class="item-name" data-item></div>
       <div class="price-grid">
-        <div class="label">Now Price<small data-now-sub></small></div>
+        <div class="label">${t('game.nowPrice')}<small data-now-sub></small></div>
         <div class="pill now-price" data-now></div>
         <div class="leader-line" data-leader></div>
         ${
           opts.meId
-            ? `<div class="label" data-add-label>Add??</div>
+            ? `<div class="label" data-add-label>${t('game.bidLabel')}</div>
                <form class="add-row-game" data-bid-form>
                  <input class="pill" data-amount inputmode="numeric" autocomplete="off" aria-label="${t('game.amountAria')}" />
-                 <button class="pill go" type="submit" data-bid>Add</button>
+                 <button class="pill go" type="submit" data-bid>${t('game.bidBtn')}</button>
                  <button class="pill no" type="button" data-pass>No</button>
                </form>`
             : ''
