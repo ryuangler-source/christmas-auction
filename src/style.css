@@ -575,7 +575,7 @@ main {
 }
 
 .goods-head div {
-  background: var(--red);
+  background: #422727;
   color: #fff;
   border-radius: 12px;
   text-align: center;
