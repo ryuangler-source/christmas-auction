@@ -255,10 +255,10 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
           <span class="photo-preview"></span>
           <span class="photo-add" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>
           <span class="sr-only">${t('host.addPhoto')}</span>
-          <button type="button" class="photo-remove" aria-label="${t('host.removePhoto')}">×</button>
+          <button type="button" class="photo-remove" aria-label="${t('host.removePhoto')}"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
         </label>
         <input data-price inputmode="numeric" aria-label="${t('host.pricePh')}" />
-        <button type="button" class="row-del" aria-label="${t('host.delete')}">×</button>`;
+        <button type="button" class="row-del" aria-label="${t('host.delete')}"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
       ($('[data-name]', row) as HTMLInputElement).value = name;
       ($('[data-price]', row) as HTMLInputElement).value = price;
       setPhoto(row, image);

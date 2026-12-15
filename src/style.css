@@ -570,14 +570,12 @@ main {
   display: grid;
   grid-template-columns: 1fr 150px 1fr;
   gap: 8px;
-  background: var(--beige);
-  border-radius: 12px;
-  padding: 7px;
+  padding: 0 7px; /* 下の商品の行と左右の端を揃える */
   margin-bottom: 10px;
 }
 
 .goods-head div {
-  background: var(--green);
+  background: var(--red);
   color: #fff;
   border-radius: 12px;
   text-align: center;
@@ -663,11 +661,12 @@ main {
   font-size: 16px;
   line-height: 1;
   padding: 0;
+  place-items: center;
   display: none;
 }
 
 .photo-cell.has-photo .photo-remove {
-  display: block;
+  display: grid;
 }
 
 .photo-cell:focus-within {
@@ -712,6 +711,8 @@ main {
   border-radius: 50%;
   border: 0;
   padding: 0;
+  display: grid;
+  place-items: center;
   background: var(--red);
   color: #fff;
   font-size: 16px;
