@@ -1,9 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 自分のマイゲームだけ読み書きできる
+    // マイゲーム:本人だけが読み書きできる
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ゲーム中の通信(部屋)。参加者はログイン不要
+    match /rooms/{code} {
+      function isHost() {
+        return request.auth != null
+          && get(/databases/$(database)/documents/rooms/$(code)).data.hostUid == request.auth.uid;
+      }
+
+      allow read: if true;
+      // 部屋を作れるのはログインした作成者だけ。6時間以上使われていない部屋は別の人が使える
+      allow create: if request.auth != null && request.resource.data.hostUid == request.auth.uid;
+      allow update: if request.auth != null
+        && request.resource.data.hostUid == request.auth.uid
+        && (resource.data.hostUid == request.auth.uid
+            || resource.data.hostSeen < request.time - duration.value(6, 'h'));
+
+      // 商品の写真:作成者だけが書ける
+      match /images/{n} {
+        allow read: if true;
+        allow write: if isHost();
+      }
+
+      // 参加者 → 作成者 のメッセージ
+      match /inbox/{id} {
+        allow create: if request.resource.data.keys().hasOnly(['cid', 'msg', 'at']);
+        allow read, delete: if isHost();
+      }
+
+      // 参加者の生存確認と、作成者 → 参加者 のメッセージ
+      match /clients/{cid} {
+        allow read: if isHost();
+        allow create, update: if request.resource.data.keys().hasOnly(['seen']);
+        allow delete: if true;
+
+        match /msgs/{id} {
+          allow read: if true;
+          allow create, delete: if isHost();
+        }
+      }
     }
   }
 }

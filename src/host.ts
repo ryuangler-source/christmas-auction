@@ -1,9 +1,8 @@
 // 1つ目の画面:作成者ページ
-import type { DataConnection } from 'peerjs';
 import QRCode from 'qrcode';
 import * as engine from './engine';
 import { GameView } from './gameView';
-import { HostRoom } from './net';
+import { createHostRoom, type HostTransport } from './net';
 import { resultsHtml } from './results';
 import type { ClientMessage, ErrorInfo, GameState, Item } from './types';
 import { t, tErr } from './i18n';
@@ -52,10 +51,12 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
   } catch {
     state = null;
   }
-  let room: HostRoom | null = null;
+  let room: HostTransport | null = null;
+  /** 部屋を開き直したときに、古い部屋の準備完了を無視するための番号 */
+  let roomGen = 0;
   let roomStatus: 'connecting' | 'open' | 'error' = 'connecting';
   let roomError: ErrorInfo | null = null;
-  const connPlayer = new Map<DataConnection, string>();
+  const connPlayer = new Map<object, string>();
   let gameView: GameView | null = null;
   let qrCache: { url: string; svg: string } | null = null;
 
@@ -82,7 +83,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
   }
 
   /** 参加した人に商品の写真を1枚ずつ送る */
-  function sendImages(conn: DataConnection): void {
+  function sendImages(conn: object): void {
     if (!state || !room) return;
     state.items.forEach((it, index) => {
       if (it.image) room!.send(conn, { t: 'image', index, data: it.image });
@@ -98,7 +99,9 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
   function openRoom(): void {
     if (!state) return;
     roomStatus = 'connecting';
-    room = new HostRoom(state.code, {
+    const gen = ++roomGen;
+    // Firebase があれば Firestore 経由、なければ PeerJS 経由でつなぐ
+    createHostRoom(state.code, uid ?? opts.uid, {
       onOpen: () => {
         roomStatus = 'open';
         render();
@@ -120,10 +123,13 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
         }
       },
       onMessage: (conn, msg) => handleMessage(conn, msg),
+    }).then((r) => {
+      if (gen !== roomGen || destroyed) r.destroy();
+      else room = r;
     });
   }
 
-  function handleMessage(conn: DataConnection, msg: ClientMessage): void {
+  function handleMessage(conn: object, msg: ClientMessage): void {
     if (!state || !room) return;
     if (msg.t === 'join') {
       const name = String(msg.name ?? '').trim().slice(0, 20);
@@ -615,6 +621,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
       btn.textContent = t('host.confirmReset');
       return;
     }
+    roomGen++;
     room?.destroy();
     room = null;
     connPlayer.clear();
@@ -642,6 +649,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
   return {
     cleanup: () => {
       destroyed = true;
+      roomGen++;
       room?.destroy();
     },
     rerender: () => {

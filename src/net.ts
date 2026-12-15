@@ -3,6 +3,7 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { ClientMessage, ErrorInfo, HostMessage } from './types';
 import { peerIdForCode } from './util';
+import { authEnabled } from './auth';
 
 /**
  * 通信サーバーの設定。通常は PeerJS の無料公開サーバーを使います。
@@ -26,11 +27,44 @@ function peerOptions(): PeerOptions {
   return { config, host, port, path: (import.meta.env.VITE_PEER_PATH as string | undefined) ?? '/', secure: port === 443 };
 }
 
-export interface HostCallbacks {
+export interface HostCallbacks<C = DataConnection> {
   onOpen: () => void;
-  onMessage: (conn: DataConnection, msg: ClientMessage) => void;
-  onClose: (conn: DataConnection) => void;
+  onMessage: (conn: C, msg: ClientMessage) => void;
+  onClose: (conn: C) => void;
   onError: (error: ErrorInfo) => void;
+}
+
+/** 作成者側の通信(PeerJS 版と Firestore 版で共通) */
+export interface HostTransport {
+  readonly conns: Set<object>;
+  send(conn: object, msg: HostMessage): void;
+  destroy(): void;
+}
+
+/** 参加者側の通信(PeerJS 版と Firestore 版で共通) */
+export interface ClientTransport {
+  send(msg: ClientMessage): void;
+  destroy(): void;
+}
+
+/**
+ * 通信方法を選ぶ。Firebase が設定されていれば Firestore 経由(安定)、
+ * なければ PeerJS の無料サーバー経由。
+ */
+export async function createHostRoom(code: string, uid: string | undefined, cb: HostCallbacks<object>): Promise<HostTransport> {
+  if (authEnabled && uid) {
+    const { CloudHostRoom } = await import('./cloudNet');
+    return new CloudHostRoom(code, uid, cb as HostCallbacks<import('./cloudNet').CloudConn>) as unknown as HostTransport;
+  }
+  return new HostRoom(code, cb as HostCallbacks) as unknown as HostTransport;
+}
+
+export async function createClient(code: string, playerId: string, cb: ClientCallbacks): Promise<ClientTransport> {
+  if (authEnabled) {
+    const { CloudClient } = await import('./cloudNet');
+    return new CloudClient(code, playerId, cb);
+  }
+  return new ClientConnection(code, cb);
 }
 
 export class HostRoom {

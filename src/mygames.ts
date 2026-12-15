@@ -3,8 +3,7 @@
 // 保存場所:
 //   users/{uid}/games/{gameId}            … ゲーム名・所持金・コード・商品(写真以外)・過去の結果
 //   users/{uid}/games/{gameId}/images/{n} … n 番目の商品の写真(1枚ずつ別に保存して 1MB の上限を避ける)
-import type { Firestore } from 'firebase/firestore';
-import { getFirebaseApp } from './auth';
+import { fs, getDb } from './db';
 import type { SaleResult } from './types';
 
 export interface SavedItem {
@@ -31,25 +30,8 @@ export interface SavedGame {
 
 export type GameSummary = Pick<SavedGame, 'id' | 'gameName' | 'updatedAt'> & { itemCount: number; resultCount: number };
 
-let db: Firestore | null = null;
 /** 写真の保存済み内容(同じ写真を何度も書き込まないため) */
 const imageCache = new Map<string, Map<number, string>>();
-
-async function fs() {
-  return import('firebase/firestore');
-}
-
-async function getDb(): Promise<Firestore> {
-  if (db) return db;
-  const app = getFirebaseApp();
-  if (!app) throw Object.assign(new Error('not configured'), { code: 'not-configured' });
-  const f = await fs();
-  db = f.getFirestore(app);
-  if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR) {
-    f.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  }
-  return db;
-}
 
 function gamesPath(uid: string): string {
   return `users/${uid}/games`;

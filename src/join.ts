@@ -1,6 +1,6 @@
 // 2つ目の画面:参加者ページ(コード入力 → 待機 → 3つ目のゲーム画面)
 import { GameView } from './gameView';
-import { ClientConnection } from './net';
+import { createClient, type ClientTransport } from './net';
 import { resultsHtml } from './results';
 import type { GameState, HostMessage } from './types';
 import { t, tErr } from './i18n';
@@ -26,7 +26,9 @@ function loadSession(): Session | null {
 
 export function mountJoin(app: HTMLElement, presetCode: string): Page {
   let session = loadSession();
-  let client: ClientConnection | null = null;
+  let client: ClientTransport | null = null;
+  /** つなぎ直したときに、古い接続の準備完了を無視するための番号 */
+  let clientGen = 0;
   let state: GameState | null = null;
   let gameView: GameView | null = null;
   let online = false;
@@ -38,6 +40,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
   if (presetCode && session && session.code !== presetCode) session = null;
 
   function leave(): void {
+    clientGen++;
     client?.destroy();
     client = null;
     state = null;
@@ -50,9 +53,11 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
 
   function connect(s: Session): void {
     client?.destroy();
+    client = null;
     online = false;
     renderConnecting(s);
-    client = new ClientConnection(s.code, {
+    const gen = ++clientGen;
+    createClient(s.code, s.playerId, {
       onConnected: () => {
         online = true;
         client?.send({ t: 'join', playerId: s.playerId, name: s.name });
@@ -103,6 +108,9 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
           renderCodeEntry(s.code, s.name);
         }
       },
+    }).then((c) => {
+      if (gen !== clientGen) c.destroy();
+      else client = c;
     });
   }
 
@@ -245,7 +253,10 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
   else render();
 
   return {
-    cleanup: () => client?.destroy(),
+    cleanup: () => {
+      clientGen++;
+      client?.destroy();
+    },
     rerender: () => {
       gameView = null;
       // 接続中・コード入力中の画面は入力内容を保つため作り直さない

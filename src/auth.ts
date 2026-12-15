@@ -17,6 +17,9 @@ let auth: Auth | null = null;
 let firebaseApp: FirebaseApp | null = null;
 let current: AuthUser | null = null;
 let ready = !authEnabled;
+let resolveApp: (app: FirebaseApp | null) => void = () => {};
+const appReady = new Promise<FirebaseApp | null>((r) => (resolveApp = r));
+if (!authEnabled) resolveApp(null);
 const listeners = new Set<() => void>();
 
 function toUser(u: User | null): AuthUser | null {
@@ -43,6 +46,7 @@ export async function initAuth(): Promise<void> {
   const [{ initializeApp }, a] = await Promise.all([import('firebase/app'), mod()]);
   const app = initializeApp(firebaseConfig);
   firebaseApp = app;
+  resolveApp(app);
   auth = a.getAuth(app);
   // 開発時のみ: VITE_FIREBASE_EMULATOR=1 でローカルのエミュレーターに接続
   if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR) {
@@ -59,6 +63,11 @@ export async function initAuth(): Promise<void> {
 /** Firestore など他の Firebase 機能から使う */
 export function getFirebaseApp(): FirebaseApp | null {
   return firebaseApp;
+}
+
+/** Firebase の初期化が終わるのを待つ(未設定なら null) */
+export function whenFirebaseApp(): Promise<FirebaseApp | null> {
+  return appReady;
 }
 
 export function currentUser(): AuthUser | null {
