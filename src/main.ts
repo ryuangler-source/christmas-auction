@@ -44,7 +44,8 @@ function route(): void {
       hostGated = true;
       page = mountLogin(app, { lead: true });
     } else {
-      page = mountHost(app, currentUser()?.name);
+      const user = currentUser();
+      page = mountHost(app, { hostName: user?.name, uid: user?.uid, gameId: params.get('game') ?? undefined });
     }
   } else {
     page = mountJoin(app, normalizeCode(params.get('code') ?? ''));

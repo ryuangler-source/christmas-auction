@@ -46,6 +46,10 @@ export interface GameState {
   rev: number;
   /** 作成者の表示名(ログインしている場合) */
   hostName?: string;
+  /** マイゲームのID(作成者のブラウザだけで使う) */
+  savedGameId?: string;
+  /** 結果をマイゲームに保存済みか */
+  resultSaved?: boolean;
 }
 
 /** エラー内容(各自の言語で表示できるようキーで送る。金額は数値のまま) */

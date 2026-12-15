@@ -37,6 +37,17 @@
 
 `apiKey` が空のあいだはログイン機能がオフになり、誰でもゲームを作成できます。
 
+## マイゲーム(Cloud Firestore)
+
+ログインすると、作ったゲーム(商品・写真・設定)と過去の結果がアカウントに保存され、別の端末からも開けます。
+
+設定方法:
+
+1. Firebase コンソールの「Firestore Database」→「データベースを作成」(本番環境モード、ロケーションは `asia-northeast1` など)
+2. 「ルール」タブに [`firestore.rules`](firestore.rules) の内容を貼り付けて「公開」(本人だけが自分のゲームを読み書きできるルール)
+
+保存場所: `users/{uid}/games/{gameId}`(写真は `.../images/{番号}` に1枚ずつ)
+
 ## 仕組み
 
 - サーバーは不要です。作成者のブラウザが親機になり、参加者のブラウザと WebRTC([PeerJS](https://peerjs.com/))で直接つながります。
@@ -50,5 +61,7 @@ npm install
 npm run dev     # http://localhost:5173
 npm run build   # dist/ に出力
 ```
+
+Firebase エミュレーターで試す場合は `VITE_FIREBASE_EMULATOR=1 npm run dev`(Auth: 9099、Firestore: 8080 に接続)。
 
 `main` ブランチに push すると GitHub Actions で GitHub Pages に自動公開されます。

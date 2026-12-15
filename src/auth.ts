@@ -1,4 +1,5 @@
 // アカウント(Firebase Authentication)。Googleログインとメールアドレスでの登録に対応
+import type { FirebaseApp } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import { firebaseConfig } from './firebaseConfig';
 import { t } from './i18n';
@@ -13,6 +14,7 @@ export interface AuthUser {
 export const authEnabled = !!firebaseConfig.apiKey;
 
 let auth: Auth | null = null;
+let firebaseApp: FirebaseApp | null = null;
 let current: AuthUser | null = null;
 let ready = !authEnabled;
 const listeners = new Set<() => void>();
@@ -40,13 +42,23 @@ export async function initAuth(): Promise<void> {
   if (!authEnabled) return;
   const [{ initializeApp }, a] = await Promise.all([import('firebase/app'), mod()]);
   const app = initializeApp(firebaseConfig);
+  firebaseApp = app;
   auth = a.getAuth(app);
+  // 開発時のみ: VITE_FIREBASE_EMULATOR=1 でローカルのエミュレーターに接続
+  if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR) {
+    a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
   auth.useDeviceLanguage();
   a.onAuthStateChanged(auth, (u) => {
     current = toUser(u);
     ready = true;
     notify();
   });
+}
+
+/** Firestore など他の Firebase 機能から使う */
+export function getFirebaseApp(): FirebaseApp | null {
+  return firebaseApp;
 }
 
 export function currentUser(): AuthUser | null {
