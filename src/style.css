@@ -165,8 +165,8 @@ button:disabled {
   left: 0;
   top: 64px;
   min-width: 240px;
-  background: var(--gray);
-  border: 1px solid var(--line);
+  background: #a0785e; /* 右のメニューと同じ茶色 */
+  color: #fff;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
@@ -174,14 +174,14 @@ button:disabled {
 
 .account-pop .who {
   padding: 14px 18px;
-  border-bottom: 1px solid rgba(74, 58, 51, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
   display: flex;
   flex-direction: column;
 }
 
 .account-pop .who span {
   font-size: 14px;
-  color: #3d3330;
+  color: rgba(255, 255, 255, 0.8);
   word-break: break-all;
 }
 
@@ -193,14 +193,14 @@ button:disabled {
   padding: 12px 18px;
   background: none;
   border: 0;
-  color: var(--ink);
+  color: #fff;
   text-decoration: none;
   font-size: 16px;
 }
 
 .account-pop a:hover,
 .account-pop button:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 /* ログイン画面 */
