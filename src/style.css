@@ -738,10 +738,11 @@ main {
   padding: 0 7px;
 }
 
-/* + ボタンは Price の列の下 */
+/* + ボタンは Price の列の下、右端 */
 .add-row .plus-btn {
   grid-column: 3;
-  justify-self: center;
+  justify-self: end;
+  padding: 0 4px;
 }
 
 .plus-btn {
