@@ -792,6 +792,13 @@ main {
   grid-template-columns: 1fr;
 }
 
+/* 参加者一覧は枠なし */
+.lobby.single .card {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
 .big-code {
   font-size: 54px;
   letter-spacing: 0.25em;
