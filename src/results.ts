@@ -9,7 +9,7 @@ export function resultsHtml(s: GameState, meId: string | null): string {
   return `
     <section class="results game">
       <h1>Merry Christmas!</h1>
-      <p class="center">${t('res.ended', { game: esc(s.gameName) })}</p>
+      <p class="center fit">${t('res.ended', { game: esc(s.gameName) })}</p>
       ${
         me
           ? `<div class="card center" style="margin-bottom:20px">

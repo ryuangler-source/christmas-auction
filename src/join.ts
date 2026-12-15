@@ -127,7 +127,7 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
           <input id="name" placeholder="${t('join.namePh')}" maxlength="20" />
           <button class="btn" type="submit">${t('join.submit')}</button>
         </div>
-        <p class="muted">${t('join.hint')}</p>
+        <p class="muted fit">${t('join.hint')}</p>
       </form>`;
     const boxes = [...app.querySelectorAll<HTMLInputElement>('.code-boxes input')];
     const nameInput = $('#name', app) as HTMLInputElement;
@@ -196,15 +196,15 @@ export function mountJoin(app: HTMLElement, presetCode: string): Page {
     const me = st.players.find((p) => p.id === s.playerId);
     app.innerHTML = `
       <section class="waiting">
-        <h1>${esc(st.gameName)}</h1>
-        <p>${t('join.welcome', { name: `<b>${esc(me?.name ?? s.name)}</b>` })}</p>
+        <h1 class="fit">${esc(st.gameName)}</h1>
+        <p class="fit">${t('join.welcome', { name: `<b>${esc(me?.name ?? s.name)}</b>` })}</p>
         <div class="money-badge">${t('join.money', { money: yen(me?.money ?? st.initialMoney) })}</div>
-        <p>${t('join.waitStart')}</p>${st.hostName ? `<p class="muted">${esc(t('host.by', { name: st.hostName }))}</p>` : ''}
+        <p class="fit">${t('join.waitStart')}</p>${st.hostName ? `<p class="muted fit">${esc(t('host.by', { name: st.hostName }))}</p>` : ''}
         <div class="snow-dots"><span></span><span></span><span></span></div>
         <div class="card" style="margin-top:24px;text-align:left">
           <b>${t('join.items', { n: st.items.length })}</b>
           <table class="board"><tbody>
-            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td><div class="thumb-cell">${images[i] ? `<span class="thumb" style="background-image:url('${esc(images[i]!)}')"></span>` : ''}<span>${esc(it.name)}</span></div></td><td class="num">${t('join.min', { price: yen(it.minPrice) })}</td></tr>`).join('')}
+            ${st.items.map((it, i) => `<tr><td>${i + 1}</td><td><div class="thumb-cell">${images[i] ? `<span class="thumb" style="background-image:url('${esc(images[i]!)}')"></span>` : ''}<span class="fit">${esc(it.name)}</span></div></td><td class="num">${t('join.min', { price: yen(it.minPrice) })}</td></tr>`).join('')}
           </tbody></table>
         </div>
         <div class="card" style="margin-top:16px;text-align:left">

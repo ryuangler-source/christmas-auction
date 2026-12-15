@@ -21,18 +21,18 @@ export class GameView {
     this.el.className = 'game';
     this.el.innerHTML = `
       <div class="progress" data-progress></div>
-      <h1 class="game-title" data-title></h1>
+      <h1 class="game-title fit" data-title></h1>
       <div class="item-card" data-card>
         <span class="no" data-no></span>
         <span class="item-photo" data-photo></span>
         <span class="gift" aria-hidden="true" data-gift>🎁</span>
         <div data-banner></div>
       </div>
-      <div class="item-name" data-item></div>
+      <div class="item-name fit" data-item></div>
       <div class="price-grid">
         <div class="label">${t('game.nowPrice')}<small data-now-sub></small></div>
         <div class="pill now-price" data-now></div>
-        <div class="leader-line" data-leader></div>
+        <div class="leader-line fit" data-leader></div>
         ${
           opts.meId
             ? `<div class="label" data-add-label>${t('game.bidLabel')}</div>
@@ -44,7 +44,7 @@ export class GameView {
             : ''
         }
       </div>
-      <div class="wallet" data-wallet></div>
+      <div class="wallet fit" data-wallet></div>
     `;
 
     if (opts.meId) {
@@ -109,7 +109,7 @@ export class GameView {
     if (s.phase === 'sold' && result) {
       const mine = result.winnerId && result.winnerId === this.opts.meId;
       banner.innerHTML = result.winnerId
-        ? `<div class="sold-banner"><div class="big">${t('game.sold')}</div><div class="who">${mine ? t('game.youWon') : t('game.wonBy', { name: esc(result.winnerName ?? '') })}</div><div>${yen(result.price)}</div></div>`
+        ? `<div class="sold-banner"><div class="big">${t('game.sold')}</div><div class="who fit">${mine ? t('game.youWon') : t('game.wonBy', { name: esc(result.winnerName ?? '') })}</div><div>${yen(result.price)}</div></div>`
         : `<div class="sold-banner unsold"><div class="big">${t('game.noBid')}</div><div class="who">${t('game.unsold')}</div></div>`;
     } else {
       banner.innerHTML = '';

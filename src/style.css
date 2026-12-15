@@ -182,7 +182,6 @@ button:disabled {
 .account-pop .who span {
   font-size: 14px;
   color: rgba(255, 255, 255, 0.8);
-  word-break: break-all;
 }
 
 .account-pop a,
@@ -471,7 +470,8 @@ main {
   visibility: hidden;
   pointer-events: none;
   transition: 0.25s;
-  max-width: calc(100% - 32px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
   z-index: 50;
 }
 
@@ -1504,4 +1504,167 @@ main {
     flex: 1;
     min-width: 0;
   }
+}
+
+/* ---------- スマホ:文字を小さくして、なるべく改行しない ---------- */
+.fit {
+  overflow: hidden;
+}
+/* 中身の長さで親の幅を広げないようにする(はみ出す分は文字を小さくして収める) */
+.fit:not(.toast) {
+  contain: inline-size;
+  width: 100%;
+}
+.thumb-cell .fit {
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  body {
+    font-size: 14px;
+  }
+  .toast {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .account-pop {
+    min-width: 0;
+    width: min(300px, calc(100vw - 28px));
+  }
+  .account-pop .who span {
+    font-size: 12px;
+  }
+  .account-pop a,
+  .account-pop button {
+    font-size: 14px;
+  }
+  .drawer a {
+    font-size: 20px;
+  }
+  .card {
+    padding: 14px 14px;
+  }
+  .muted,
+  .back-link,
+  .save-state {
+    font-size: 12px;
+  }
+  /* 作成者ページ */
+  .field {
+    grid-template-columns: 96px 1fr;
+    font-size: 15px;
+  }
+  .field input,
+  .field b {
+    font-size: 16px;
+    min-width: 0;
+  }
+  .mini-btn {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .start-btn {
+    min-height: 76px;
+    font-size: 24px;
+  }
+  .start-btn small {
+    font-size: 12px;
+  }
+  .goods-row input,
+  .goods-row .cell {
+    font-size: 15px;
+    min-height: 48px;
+  }
+  .goods-head div {
+    font-size: 13px;
+  }
+  .mygames h1 {
+    font-size: 28px;
+  }
+  .game-pill .name {
+    font-size: 19px;
+  }
+  .game-pill .meta {
+    font-size: 11px;
+  }
+  .qr-info {
+    font-size: 13px;
+  }
+  .big-code {
+    font-size: 40px;
+  }
+  .history h2 {
+    font-size: 20px;
+  }
+  .history-item summary {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  /* 参加者ページ */
+  .join h1 {
+    font-size: 40px;
+  }
+  .waiting h1 {
+    font-size: 34px;
+  }
+  .money-badge {
+    font-size: 22px;
+  }
+  .waiting p {
+    font-size: 13px;
+  }
+  /* ゲーム画面 */
+  .game-title {
+    font-size: 30px;
+  }
+  .item-name {
+    font-size: 24px;
+  }
+  .price-grid .label {
+    font-size: 18px;
+  }
+  .pill {
+    font-size: 21px;
+    min-height: 48px;
+  }
+  .leader-line {
+    font-size: 13px;
+  }
+  .wallet {
+    font-size: 13px;
+    margin-top: 18px;
+  }
+  .wallet b {
+    font-size: 17px;
+  }
+  .sold-banner .big {
+    font-size: 34px;
+  }
+  .sold-banner .who {
+    font-size: 17px;
+  }
+  /* 表 */
+  .board {
+    font-size: 13px;
+  }
+  .board th,
+  .board td {
+    padding: 7px 6px;
+  }
+  .board th,
+  .board td.num,
+  .board td:nth-child(n + 3) {
+    white-space: nowrap;
+  }
+  .results h1 {
+    font-size: 44px;
+  }
+  .tag {
+    font-size: 11px;
+  }
+}
+
+/* 待機画面の商品一覧:商品名の列に残りの幅を使う */
+.board td:has(> .thumb-cell) {
+  width: 100%;
 }

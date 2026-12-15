@@ -4,7 +4,7 @@ import { mountHost } from './host';
 import { getLang, onLangChange, setLang, t, type MsgKey } from './i18n';
 import { mountJoin } from './join';
 import { mountLogin } from './login';
-import { toast, type Page } from './ui';
+import { startAutoFit, toast, type Page } from './ui';
 import { esc, normalizeCode } from './util';
 
 const app = document.getElementById('app')!;
@@ -88,7 +88,7 @@ function renderAccount(): void {
       : `<span class="initial">${esc(user.name.slice(0, 1).toUpperCase())}</span>`;
     accountBtn.setAttribute('aria-label', user.name);
     accountPop.innerHTML = `
-      <div class="who"><b>${esc(user.name)}</b><span>${esc(user.email)}</span></div>
+      <div class="who"><b class="fit">${esc(user.name)}</b><span class="fit">${esc(user.email)}</span></div>
       <a href="#/host">${t('nav.create')}</a>
       <button type="button" id="logoutBtn">${t('account.logout')}</button>`;
     document.getElementById('logoutBtn')!.addEventListener('click', async () => {
@@ -160,4 +160,5 @@ document.addEventListener('keydown', (e) => {
 // ---------- 起動 ----------
 applyStaticText();
 route();
+startAutoFit();
 initAuth().catch((err) => console.error('auth init failed', err));

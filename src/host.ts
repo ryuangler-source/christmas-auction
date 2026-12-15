@@ -402,9 +402,9 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
       <section class="qr-box">
         <div class="qr" id="qr" role="img" aria-label="${t('host.qrAria')}">${qrCache?.url === joinUrl ? qrCache.svg : ''}</div>
         <div class="qr-info">
-          <div>${t('host.scanQr')}</div>
+          <div class="fit">${t('host.scanQr')}</div>
           <div class="big-code">${s.code}</div>
-          <div class="muted" style="word-break:break-all">${t('host.joinPage')}<a href="${esc(joinUrl)}" target="_blank" rel="noopener">${esc(joinUrl)}</a></div>
+          <div class="muted fit join-url">${t('host.joinPage')}<a href="${esc(joinUrl)}" target="_blank" rel="noopener">${esc(joinUrl)}</a></div>
         </div>
       </section>
       <section class="lobby single">
@@ -459,7 +459,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
             : `<button class="btn" id="next">${isLast ? t('host.showResults') : t('host.next')}</button>`
         }
       </div>
-      <p class="center muted">${statusHtml()}　${t('host.passCount', { a: passedCount, b: othersCount })}</p>
+      <p class="center muted fit">${statusHtml()}　${t('host.passCount', { a: passedCount, b: othersCount })}</p>
       <div class="card game" style="margin-top:12px">
         <b>${t('host.playersTitle')}</b>
         <table class="board">
@@ -539,7 +539,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
                 .map(
                   (g) => `<div class="game-pill-row">
                     <a class="game-pill" href="#/host?game=${encodeURIComponent(g.id)}">
-                      <span class="name">${esc(g.gameName || t('my.untitled'))}</span>
+                      <span class="name fit">${esc(g.gameName || t('my.untitled'))}</span>
                       <span class="meta">${t('my.meta', { items: g.itemCount, plays: g.resultCount })}</span>
                     </a>
                     <button type="button" class="game-del" data-del="${esc(g.id)}" aria-label="${t('my.delete')}">×</button>
