@@ -116,7 +116,9 @@ const ja = {
   'my.playersN': '参加 {n}人',
   'my.notFound': 'ゲームが見つかりませんでした',
   'my.err.rules': 'マイゲームに保存できません。Firestore のルールを確認してください。',
-  'my.err.noDb': 'マイゲームのデータベースが見つかりません。Firebase で Firestore を作成してください。',
+  'my.err.noDb': 'マイゲームに接続できませんでした(Firestore が未作成か、通信できません)。',
+  'my.localOnly': '保存せずにゲームを作る',
+  'my.retry': 'もう一度読み込む',
   'my.err.other': 'マイゲームの読み書きでエラーが起きました',
 
   // 参加者
@@ -300,7 +302,9 @@ const en: Record<MsgKey, string> = {
   'my.playersN': '{n} players',
   'my.notFound': 'Game not found',
   'my.err.rules': 'Cannot save to My Games. Please check the Firestore rules.',
-  'my.err.noDb': 'The My Games database was not found. Please create Firestore in Firebase.',
+  'my.err.noDb': 'Could not connect to My Games (Firestore is not set up or unreachable).',
+  'my.localOnly': 'Create a game without saving',
+  'my.retry': 'Try again',
   'my.err.other': 'Something went wrong while reading or saving My Games',
 
   'join.namePh': 'Your name (nickname)',

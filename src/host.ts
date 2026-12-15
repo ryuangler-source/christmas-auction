@@ -40,7 +40,9 @@ export interface HostOptions {
 }
 
 export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
-  const { hostName, uid } = opts;
+  const { hostName } = opts;
+  /** マイゲームに保存するアカウント(保存できないときは undefined にして、この端末だけで作る) */
+  let uid = opts.uid;
   /** 編集中のマイゲーム */
   let editingId: string | null = opts.gameId ?? null;
   let destroyed = false;
@@ -205,7 +207,19 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
   function showCloudError(err: unknown): void {
     console.error(err);
     if (destroyed) return;
-    app.innerHTML = `<section class="waiting"><p>${t(cloud.cloudErrorKey(err))}</p><p><a class="btn secondary" href="#/host">${t('my.back')}</a></p></section>`;
+    app.innerHTML = `<section class="waiting">
+      <p>${t(cloud.cloudErrorKey(err))}</p>
+      <p><button class="btn" id="localOnly">${t('my.localOnly')}</button></p>
+      <p><button class="btn secondary" id="retry">${t('my.retry')}</button></p>
+    </section>`;
+    $('#localOnly', app).addEventListener('click', () => {
+      // マイゲームを使わず、これまで通りこの端末だけでゲームを作る
+      uid = undefined;
+      editingId = null;
+      history.replaceState(null, '', '#/host');
+      render();
+    });
+    $('#retry', app).addEventListener('click', () => render());
   }
 
   function renderSetupWith(d: Draft, results: cloud.SavedResult[]): void {
@@ -311,10 +325,11 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
       clearTimeout(saveTimer);
       if (!uid || !editingId) return Promise.resolve();
       const id = editingId;
+      const owner = uid;
       const data = collect();
       if (saveState) saveState.textContent = t('my.saving');
       saving = saving
-        .then(() => cloud.saveGame(uid, { id, ...data, items: data.items.map((i) => ({ name: i.name, price: i.price, ...(i.image ? { image: i.image } : {}) })) }))
+        .then(() => cloud.saveGame(owner, { id, ...data, items: data.items.map((i) => ({ name: i.name, price: i.price, ...(i.image ? { image: i.image } : {}) })) }))
         .then(() => {
           if (saveState) saveState.textContent = t('my.saved');
         })

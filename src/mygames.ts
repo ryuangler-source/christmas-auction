@@ -55,11 +55,29 @@ function gamesPath(uid: string): string {
   return `users/${uid}/games`;
 }
 
+/** 応答がないまま待ち続けないよう、一定時間で打ち切る */
+const TIMEOUT_MS = 8000;
+function withTimeout<T>(p: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'timeout' })), TIMEOUT_MS);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
 export function newGameId(): string {
   return crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '').slice(0, 20) : `${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export async function listGames(uid: string): Promise<GameSummary[]> {
+async function listGamesRaw(uid: string): Promise<GameSummary[]> {
   const f = await fs();
   const snap = await f.getDocs(f.query(f.collection(await getDb(), gamesPath(uid)), f.orderBy('updatedAt', 'desc')));
   return snap.docs.map((d) => {
@@ -74,7 +92,7 @@ export async function listGames(uid: string): Promise<GameSummary[]> {
   });
 }
 
-export async function loadGame(uid: string, id: string): Promise<SavedGame | null> {
+async function loadGameRaw(uid: string, id: string): Promise<SavedGame | null> {
   const f = await fs();
   const database = await getDb();
   const ref = f.doc(database, gamesPath(uid), id);
@@ -104,7 +122,7 @@ export async function loadGame(uid: string, id: string): Promise<SavedGame | nul
 }
 
 /** ゲームの設定を保存(結果はここでは触らない) */
-export async function saveGame(uid: string, game: Omit<SavedGame, 'results' | 'updatedAt'>): Promise<void> {
+async function saveGameRaw(uid: string, game: Omit<SavedGame, 'results' | 'updatedAt'>): Promise<void> {
   const f = await fs();
   const database = await getDb();
   const ref = f.doc(database, gamesPath(uid), game.id);
@@ -141,13 +159,13 @@ export async function saveGame(uid: string, game: Omit<SavedGame, 'results' | 'u
   await Promise.all(writes);
 }
 
-export async function addResult(uid: string, id: string, result: SavedResult): Promise<void> {
+async function addResultRaw(uid: string, id: string, result: SavedResult): Promise<void> {
   const f = await fs();
   const ref = f.doc(await getDb(), gamesPath(uid), id);
   await f.updateDoc(ref, { results: f.arrayUnion(result), updatedAt: Date.now() });
 }
 
-export async function deleteGame(uid: string, id: string): Promise<void> {
+async function deleteGameRaw(uid: string, id: string): Promise<void> {
   const f = await fs();
   const ref = f.doc(await getDb(), gamesPath(uid), id);
   const imgs = await f.getDocs(f.collection(ref, 'images'));
@@ -159,7 +177,16 @@ export async function deleteGame(uid: string, id: string): Promise<void> {
 /** Firestore のエラーを画面用のキーに */
 export function cloudErrorKey(err: unknown): 'my.err.rules' | 'my.err.noDb' | 'my.err.other' {
   const code = (err as { code?: string })?.code ?? '';
+  const message = String((err as { message?: string })?.message ?? '');
+  // Firestore がまだ作られていないとき:"Permission denied on the service" や "database does not exist"
+  if (/on the service|does not exist|has not been used|is disabled/i.test(message)) return 'my.err.noDb';
   if (code === 'permission-denied') return 'my.err.rules';
-  if (code === 'not-found' || code === 'failed-precondition' || code === 'unavailable') return 'my.err.noDb';
+  if (code === 'not-found' || code === 'failed-precondition' || code === 'unavailable' || code === 'timeout' || code === 'not-configured') return 'my.err.noDb';
   return 'my.err.other';
 }
+
+export const listGames = (uid: string) => withTimeout(listGamesRaw(uid));
+export const loadGame = (uid: string, id: string) => withTimeout(loadGameRaw(uid, id));
+export const saveGame = (...a: Parameters<typeof saveGameRaw>) => withTimeout(saveGameRaw(...a));
+export const addResult = (...a: Parameters<typeof addResultRaw>) => withTimeout(addResultRaw(...a));
+export const deleteGame = (uid: string, id: string) => withTimeout(deleteGameRaw(uid, id));
