@@ -6,7 +6,7 @@
   --brown: #662000;
   --cocoa: #432826;
   --gray: #a7aaae;
-  --red: #b3001b;
+  --red: #9f0d0d;
   --ink: #1d1d1d;
   --line: #4a3a33;
   --serif: 'IBM Plex Serif', 'Noto Serif JP', serif;
@@ -575,7 +575,7 @@ main {
 }
 
 .goods-head div {
-  background: #9f0d0d;
+  background: var(--red);
   color: #fff;
   border-radius: 12px;
   text-align: center;
