@@ -41,21 +41,13 @@ export function suggestNext(current: number, hasBid: boolean): number {
 }
 
 /** 画像ファイルを縮小して JPEG の data URL にする(通信量と保存容量を抑えるため) */
-export function resizeImage(file: File, max = 640, quality = 0.75): Promise<string> {
+function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      resolve(img);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -63,6 +55,42 @@ export function resizeImage(file: File, max = 640, quality = 0.75): Promise<stri
     };
     img.src = url;
   });
+}
+
+function toJpeg(src: HTMLImageElement | ImageBitmap, max: number, quality: number): string {
+  const scale = Math.min(1, max / Math.max(src.width, src.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(src.width * scale);
+  canvas.height = Math.round(src.height * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+/** iPhone の写真(HEIC / HEIF)か、名前と種類から判断 */
+function looksHeic(file: File): boolean {
+  return /^image\/hei[cf](-sequence)?$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+}
+
+/**
+ * 写真を小さくして JPEG の data URL にする(通信量を抑えるため)。
+ * HEIC はブラウザが読めればそのまま、読めなければ変換ライブラリを使う(必要なときだけ読み込む)。
+ */
+export async function resizeImage(file: File, max = 640, quality = 0.75): Promise<string> {
+  try {
+    return toJpeg(await loadImage(file), max, quality);
+  } catch (err) {
+    const heic = await import('heic-to');
+    if (!looksHeic(file) && !(await heic.isHeic(file))) throw err;
+    const bitmap = await heic.heicTo({ blob: file, type: 'bitmap' });
+    try {
+      return toJpeg(bitmap, max, quality);
+    } finally {
+      bitmap.close();
+    }
+  }
 }
 
 /** localStorage への保存(容量オーバーでも落ちないように) */

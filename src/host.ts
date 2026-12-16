@@ -271,7 +271,7 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
       row.className = 'goods-row';
       row.innerHTML = `<input data-name maxlength="40" aria-label="${t('host.itemPh')}" />
         <label class="cell photo-cell" title="${t('host.addPhoto')}">
-          <input type="file" accept="image/*" data-photo hidden />
+          <input type="file" accept="image/*,.heic,.heif" data-photo hidden />
           <span class="photo-preview"></span>
           <span class="photo-add" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>
           <span class="sr-only">${t('host.addPhoto')}</span>
@@ -287,11 +287,15 @@ export function mountHost(app: HTMLElement, opts: HostOptions = {}): Page {
         const file = fileInput.files?.[0];
         fileInput.value = '';
         if (!file) return;
+        const cell = $('.photo-cell', row);
+        cell.classList.add('loading');
         try {
           setPhoto(row, await resizeImage(file));
           persist();
         } catch {
           toast(t('host.err.image'), 'error');
+        } finally {
+          cell.classList.remove('loading');
         }
       });
       $('.photo-remove', row).addEventListener('click', (e) => {

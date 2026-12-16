@@ -694,6 +694,19 @@ main {
   display: none;
 }
 
+.photo-cell.loading .photo-add {
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+
 .photo-cell.has-photo .photo-remove {
   display: grid;
 }
