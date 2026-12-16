@@ -1189,7 +1189,6 @@ main {
 .item-card {
   position: relative;
   background: var(--gray);
-  border: 1px solid var(--line);
   border-radius: 24px;
   height: 195px;
   margin: 0 26px;
@@ -1197,6 +1196,15 @@ main {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+/* 写真があるときは枠も背景もなしで、写真だけを見せる */
+.item-card.has-photo {
+  background: transparent;
+}
+
+.item-card.has-photo .no {
+  display: none; /* 番号は上の 1 2 3… で分かるので、写真の上には出さない */
 }
 
 .item-card .gift {

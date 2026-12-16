@@ -70,6 +70,7 @@ export class GameView {
     const photoEl = $('[data-photo]', this.el);
     photoEl.style.backgroundImage = photo ? `url("${photo}")` : '';
     photoEl.hidden = !photo;
+    $('[data-card]', this.el).classList.toggle('has-photo', !!photo);
     $('[data-gift]', this.el).hidden = !!photo;
     const me = this.opts.meId ? s.players.find((p) => p.id === this.opts.meId) : undefined;
 
