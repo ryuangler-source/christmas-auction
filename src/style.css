@@ -165,20 +165,19 @@ button:disabled {
   left: 0;
   top: 64px;
   min-width: 240px;
-  color: #fff;
-  border-radius: 20px;
+  color: #1d1d1f;
+  border-radius: 22px;
   overflow: hidden;
-  /* Liquid Glass:茶色のガラス越しに背景をぼかして見せる */
-  background: linear-gradient(135deg, rgba(186, 142, 112, 0.7), rgba(122, 86, 62, 0.64));
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  /* Liquid Glass(標準の色なしガラス):背景をぼかして透かし、縁と表面に光を入れる */
+  background: rgba(255, 255, 255, 0.42);
+  -webkit-backdrop-filter: blur(18px) saturate(160%) brightness(1.1);
+  backdrop-filter: blur(18px) saturate(160%) brightness(1.1);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.15),
-    inset 0 0 20px rgba(255, 255, 255, 0.12),
-    0 14px 36px rgba(40, 20, 10, 0.28);
-  text-shadow: 0 1px 2px rgba(60, 30, 15, 0.25);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 0 24px rgba(255, 255, 255, 0.22),
+    0 12px 32px rgba(0, 0, 0, 0.16);
 }
 
 /* ガラスの表面の光(左上が明るく光る) */
@@ -188,21 +187,21 @@ button:disabled {
   inset: 0;
   border-radius: inherit;
   background:
-    radial-gradient(120% 60% at 15% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 40%);
+    radial-gradient(120% 60% at 15% 0%, rgba(255, 255, 255, 0.5), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 40%);
   pointer-events: none;
 }
 
 /* ぼかしに対応していないブラウザでは、これまでの茶色で表示 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .account-pop {
-    background: #a0785e;
+    background: rgba(250, 248, 245, 0.96);
   }
 }
 
 .account-pop .who {
   padding: 14px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -210,7 +209,7 @@ button:disabled {
 
 .account-pop .who span {
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(29, 29, 31, 0.6);
 }
 
 .account-pop a,
@@ -222,14 +221,14 @@ button:disabled {
   padding: 12px 18px;
   background: none;
   border: 0;
-  color: #fff;
+  color: #1d1d1f;
   text-decoration: none;
   font-size: 16px;
 }
 
 .account-pop a:hover,
 .account-pop button:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.35);
 }
 
 /* ログイン画面 */
