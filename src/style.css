@@ -1141,11 +1141,17 @@ main {
 
 .progress {
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 26px; /* 1行なら丸い端、折り返しても角が崩れない */
   padding: 6px 18px;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  justify-content: center;
+  /* 商品の数に合わせた幅にして、真ん中に置く */
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .progress span {
